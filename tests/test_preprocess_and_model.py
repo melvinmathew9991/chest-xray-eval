@@ -1,0 +1,110 @@
+"""Tests for preprocessing, the dataset, perturbations, model forward pass and Grad-CAM."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+import torch
+from pydicom.dataset import Dataset, FileMetaDataset
+from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, generate_uid
+
+from cxr_eval.data.preprocess import build_cache, load_dicom_unit, to_cache
+from cxr_eval.eval.gradcam import GradCAM, border_mass, box_area_fraction, peak_in_original, point_in_boxes
+from cxr_eval.model.dataset import CXRDataset, add_gaussian_noise, augment, scale_contrast
+from cxr_eval.model.nets import build_model, gradcam_layer
+
+
+def _dicom(path, pixels: np.ndarray, photometric: str = "MONOCHROME2"):
+    meta = FileMetaDataset()
+    meta.MediaStorageSOPClassUID = SecondaryCaptureImageStorage
+    meta.MediaStorageSOPInstanceUID = generate_uid()
+    meta.TransferSyntaxUID = ExplicitVRLittleEndian
+    ds = Dataset()
+    ds.file_meta = meta
+    ds.SOPClassUID, ds.SOPInstanceUID = SecondaryCaptureImageStorage, meta.MediaStorageSOPInstanceUID
+    ds.Rows, ds.Columns = pixels.shape
+    ds.SamplesPerPixel, ds.PhotometricInterpretation = 1, photometric
+    ds.BitsAllocated, ds.BitsStored, ds.HighBit, ds.PixelRepresentation = 8, 8, 7, 0
+    ds.PixelData = pixels.astype(np.uint8).tobytes()
+    ds.save_as(path, enforce_file_format=True)
+    return path
+
+
+def test_load_dicom_unit_scales_and_inverts_monochrome1(tmp_path):
+    pixels = np.tile(np.arange(10, 74, dtype=np.uint8), (8, 1))
+    m2, shape = load_dicom_unit(_dicom(tmp_path / "a.dcm", pixels))
+    m1, _ = load_dicom_unit(_dicom(tmp_path / "b.dcm", pixels, "MONOCHROME1"))
+    assert shape == (8, 64)
+    assert m2.min() == 0 and m2.max() == 1
+    np.testing.assert_allclose(m1, 1 - m2, atol=1e-6)
+
+
+def test_constant_image_does_not_divide_by_zero(tmp_path):
+    unit, _ = load_dicom_unit(_dicom(tmp_path / "c.dcm", np.full((16, 16), 7, np.uint8)))
+    assert np.all(unit == 0)
+
+
+def test_cache_shape_and_dtype(tmp_path):
+    paths = [_dicom(tmp_path / f"{i}.dcm", np.random.default_rng(i).integers(0, 255, (50, 70))) for i in range(3)]
+    assert to_cache(paths[0], 32).shape == (32, 32)
+    build_cache(paths, tmp_path / "cache.npy", 24, workers=1, show_progress=False)
+    cache = np.load(tmp_path / "cache.npy")
+    assert cache.shape == (3, 24, 24) and cache.dtype == np.uint8
+
+
+def test_dataset_output_and_determinism(tmp_path):
+    np.save(tmp_path / "c.npy", np.random.default_rng(0).integers(0, 255, (4, 40, 40), dtype=np.uint8))
+    ds = CXRDataset(tmp_path / "c.npy", [0, 1, 2, 3], [0, 1, 0, 1], image_size=32, train=False)
+    x, y = ds[1]
+    assert x.shape == (3, 32, 32) and y.item() == 1.0
+    noisy = CXRDataset(tmp_path / "c.npy", [0, 1, 2, 3], [0, 1, 0, 1], 32, perturb=("noise", 0.05))
+    assert torch.equal(noisy[2][0], noisy[2][0])  # same seed -> same noise
+    assert not torch.equal(noisy[2][0], ds[2][0])
+    train = CXRDataset(tmp_path / "c.npy", [0, 1, 2, 3], [0, 1, 0, 1], 32, train=True)
+    assert torch.equal(train[0][0], train[0][0])
+    first = train[0][0]
+    train.set_epoch(1)
+    assert not torch.equal(first, train[0][0])  # augmentation changes per epoch
+
+
+def test_perturbations_stay_in_range():
+    x = torch.rand(1, 32, 32)
+    assert 0 <= add_gaussian_noise(x, 0.5, torch.Generator().manual_seed(0)).min()
+    assert add_gaussian_noise(x, 0.5, torch.Generator().manual_seed(0)).max() <= 1
+    low = scale_contrast(x, 0.8)
+    assert low.std() < x.std()
+    assert torch.isclose(low.mean(), x.mean(), atol=0.02)
+    aug = augment(x, 24, np.random.default_rng(0))
+    assert aug.shape == (1, 24, 24) and aug.min() >= 0 and aug.max() <= 1
+
+
+@pytest.mark.parametrize("arch", ["densenet121", "resnet50"])
+def test_forward_pass_and_gradcam(arch):
+    torch.manual_seed(0)
+    model = build_model(arch, pretrained=False).eval()
+    x = torch.randn(2, 3, 64, 64)
+    with torch.no_grad():
+        assert model(x).shape == (2, 1)
+    cam_fn = GradCAM(model, gradcam_layer(model, arch))
+    cams, logits = cam_fn(x)
+    cam_fn.close()
+    assert cams.shape == (2, 64, 64) and logits.shape == (2,)
+    assert cams.min() >= 0 and cams.max() <= 1 + 1e-6
+
+
+def test_build_model_rejects_unknown_arch():
+    with pytest.raises(ValueError):
+        build_model("vgg16", pretrained=False)
+
+
+def test_pointing_game_geometry():
+    cam = np.zeros((10, 10))
+    cam[2, 7] = 1  # row 2, col 7
+    x, y = peak_in_original(cam, rows=1000, cols=1000)
+    assert (x, y) == (750.0, 250.0)
+    assert point_in_boxes(x, y, [[700, 200, 100, 100]])
+    assert not point_in_boxes(x, y, [[0, 0, 100, 100]])
+    assert box_area_fraction([[0, 0, 50, 100], [25, 0, 50, 100]], 100, 100) == pytest.approx(0.75)  # union
+    border = np.zeros((16, 16))
+    border[0, :] = 1
+    assert border_mass(border) == pytest.approx(1.0)

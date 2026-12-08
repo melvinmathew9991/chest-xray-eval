@@ -141,7 +141,8 @@ stages:
       - src/cxr_eval/eval/metrics.py
       - src/cxr_eval/stages/select_and_freeze.py
       - data/processed/splits.parquet
-      - data/processed/predictions
+      - data/processed/predictions/val_densenet121.parquet
+      - data/processed/predictions/val_resnet50.parquet
     params:
       - eval.target_specificity
       - eval.ece_bins
@@ -156,7 +157,8 @@ stages:
       - src/cxr_eval/model
       - src/cxr_eval/stages/predict_test.py
       - reports/frozen/operating_point.json
-      - models
+      - models/densenet121/best.pt
+      - models/resnet50/best.pt
       - data/processed/image_cache.npy
     params:
       - eval.noise_sigma
@@ -192,7 +194,8 @@ stages:
       - src/cxr_eval/eval/gradcam.py
       - src/cxr_eval/stages/gradcam_check.py
       - reports/frozen/operating_point.json
-      - models
+      - models/densenet121/best.pt
+      - models/resnet50/best.pt
       - data/processed/predictions/test_densenet121.parquet
       - data/processed/predictions/test_resnet50.parquet
     params:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cxr-eval"
-version = "0.2.0"
+version = "1.0.0"
 description = "Chest X-ray pneumonia triage: scientific evaluation pipeline (research use only)"
 requires-python = ">=3.10"
 
