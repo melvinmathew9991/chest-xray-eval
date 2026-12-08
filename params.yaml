@@ -10,6 +10,8 @@ paths:
   nih_map: data/interim/nih_map.parquet
   image_stats: data/interim/image_stats.parquet
   annotation_agreement: data/interim/annotation_agreement.parquet
+  image_cache: data/processed/image_cache.npy
+  image_cache_index: data/processed/image_cache_index.parquet
   splits: data/processed/splits.parquet
   reports_dir: reports/data
 
@@ -43,3 +45,45 @@ annotation:
   # used to choose its positive-candidate exams (Shih et al., Radiology: AI 2019).
   nih_positive_findings: [Pneumonia, Consolidation, Infiltration]
   n_boot: 2000
+
+preprocess:
+  cache_size: 256       # decoded once, stored as uint8 (~1.7 GB for 26,684 images)
+  workers: 8
+
+train:
+  archs: [densenet121, resnet50]   # densenet121 = primary, resnet50 = comparison
+  pretrained: true                  # ImageNet weights (downloaded once by torchvision)
+  image_size: 224
+  epochs: 15
+  batch_size: 32
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  early_stopping_patience: 3        # epochs without validation-AUROC improvement
+  num_workers: 4
+  amp: true                         # mixed precision on CUDA; ignored on CPU
+  deterministic: true
+  mlflow:
+    enabled: true
+    tracking_uri: sqlite:///mlflow.db
+    experiment: cxr-pneumonia-eval
+
+eval:
+  target_specificity: 0.70
+  n_boot: 2000
+  ece_bins: 15
+  noise_sigma: 0.05
+  contrast_factors: [0.8, 1.2]
+  batch_size: 64
+  gradcam_review_sample: 50
+  # LOCKED acceptance thresholds, copied from docs/ACCEPTANCE_CRITERIA.md v1.0.
+  # tests/test_criteria_lock.py fails if these drift from the locked document.
+  criteria:
+    sensitivity_min: 0.85
+    sensitivity_ci_lower_min: 0.80
+    specificity_min: 0.65
+    auroc_min: 0.85
+    subgroup_max_gap: 0.05
+    ece_max: 0.05
+    robust_sensitivity_drop_max: 0.05
+    robust_auroc_drop_max: 0.03
+    pointing_game_min: 0.60

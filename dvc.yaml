@@ -101,3 +101,51 @@ stages:
     metrics:
       - reports/annotation/annotation_quality.json:
           cache: false
+
+  preprocess:
+    cmd: python -m cxr_eval.stages.preprocess
+    deps:
+      - src/cxr_eval/data/preprocess.py
+      - src/cxr_eval/stages/preprocess.py
+      - data/processed/splits.parquet
+      - data/raw/rsna/stage_2_train_images
+    params:
+      - preprocess
+    outs:
+      - data/processed/image_cache.npy
+      - data/processed/image_cache_index.parquet
+
+  train:
+    foreach: ${train.archs}
+    do:
+      cmd: python -m cxr_eval.stages.train_model --arch ${item}
+      deps:
+        - src/cxr_eval/model
+        - src/cxr_eval/stages/train_model.py
+        - data/processed/splits.parquet
+        - data/processed/image_cache.npy
+        - data/processed/image_cache_index.parquet
+      params:
+        - seed
+        - train
+      outs:
+        - models/${item}/best.pt
+        - data/processed/predictions/val_${item}.parquet
+      metrics:
+        - reports/training/history_${item}.json:
+            cache: false
+
+  select_and_freeze:
+    cmd: python -m cxr_eval.stages.select_and_freeze
+    deps:
+      - src/cxr_eval/eval/metrics.py
+      - src/cxr_eval/stages/select_and_freeze.py
+      - data/processed/splits.parquet
+      - data/processed/predictions
+    params:
+      - eval.target_specificity
+      - eval.ece_bins
+      - train.archs
+    metrics:
+      - reports/frozen/operating_point.json:
+          cache: false

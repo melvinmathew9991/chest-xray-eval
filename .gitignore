@@ -9,6 +9,10 @@ data/processed/
 *.ckpt
 models/
 mlruns/
+mlartifacts/
+mlflow.db
+# Images derived from patient X-rays (Grad-CAM overlays, failure contact sheets): never committed
+reports/private/
 
 # Secrets
 .env
