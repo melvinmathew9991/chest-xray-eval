@@ -9,6 +9,7 @@ paths:
   metadata: data/interim/metadata.parquet
   nih_map: data/interim/nih_map.parquet
   image_stats: data/interim/image_stats.parquet
+  annotation_agreement: data/interim/annotation_agreement.parquet
   splits: data/processed/splits.parquet
   reports_dir: reports/data
 
@@ -36,3 +37,9 @@ cohorts:
     - [80, 100]
   min_pos_for_evaluable: 50
   min_neg_for_evaluable: 50
+
+annotation:
+  # NIH Finding Labels counted as "pneumonia-like". These are the three labels RSNA
+  # used to choose its positive-candidate exams (Shih et al., Radiology: AI 2019).
+  nih_positive_findings: [Pneumonia, Consolidation, Infiltration]
+  n_boot: 2000

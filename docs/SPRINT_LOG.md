@@ -47,3 +47,18 @@
 
 **Results on real data**
 - None yet. Waiting for the owner's run.
+
+## Sprint 4: Annotation quality (2026-12-08)
+
+**Built**
+- `cxr_eval.stats.bootstrap`: patient-level percentile bootstrap that works through sample weights. Sprint 6 reuses it for AUROC, sensitivity and specificity CIs.
+- `cxr_eval.data.annotation`: NIH label parsing (pneumonia-like, strict, category), disagreement rate, Cohen's kappa, agreement within each RSNA class.
+- `annotation_quality` stage: metrics with 95% CIs for the primary (Pneumonia/Consolidation/Infiltration) and secondary (Pneumonia only) definitions, crosstab, subgroup tables, agreement-matrix figure, per-image flags for Sprint 7.
+- `docs/ANNOTATION_QUALITY.md`: definitions fixed before running, how to read the result, what was left out.
+- 7 new tests (26 in total), including a check that Cohen's kappa matches scikit-learn and that the cluster bootstrap gives wider intervals when images within a patient are correlated.
+
+**Deviations**
+- None from the plan. RSNA's initial-vs-adjudicated comparison is left as future work because its file format has not been checked.
+
+**Results on real data**
+- None yet. Waiting for the owner's run.

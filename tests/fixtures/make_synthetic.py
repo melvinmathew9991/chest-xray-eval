@@ -72,7 +72,12 @@ def make_synthetic(root: Path, n_patients: int = 120, seed: int = 0, size: int =
                 label_rows.append([rsna_id, None, None, None, None, 0])
                 class_rows.append([rsna_id, str(rng.choice(["Normal", "No Lung Opacity / Not Normal"]))])
             mapping.append({"subset_img_id": rsna_id, "img_id": nih_image})
-            entry.append([nih_image, "Pneumonia" if positive else "No Finding", follow_up, patient_id])
+            if positive:  # NIH text mining is noisy: some RSNA positives carry no pneumonia-like label
+                finding = str(rng.choice(["Pneumonia", "Infiltration", "Consolidation|Effusion", "No Finding"],
+                                         p=[0.4, 0.3, 0.15, 0.15]))
+            else:
+                finding = str(rng.choice(["No Finding", "Effusion", "Infiltration"], p=[0.6, 0.25, 0.15]))
+            entry.append([nih_image, finding, follow_up, patient_id])
             n_images += 1
 
     pd.DataFrame(label_rows, columns=["patientId", "x", "y", "width", "height", "Target"]).to_csv(
