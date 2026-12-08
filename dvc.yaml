@@ -149,3 +149,54 @@ stages:
     metrics:
       - reports/frozen/operating_point.json:
           cache: false
+
+  predict_test:
+    cmd: python -m cxr_eval.stages.predict_test
+    deps:
+      - src/cxr_eval/model
+      - src/cxr_eval/stages/predict_test.py
+      - reports/frozen/operating_point.json
+      - models
+      - data/processed/image_cache.npy
+    params:
+      - eval.noise_sigma
+      - eval.contrast_factors
+    outs:
+      - data/processed/predictions/test_densenet121.parquet
+      - data/processed/predictions/test_resnet50.parquet
+
+  evaluate:
+    cmd: python -m cxr_eval.stages.evaluate
+    deps:
+      - src/cxr_eval/eval
+      - src/cxr_eval/stats
+      - src/cxr_eval/stages/evaluate.py
+      - reports/frozen/operating_point.json
+      - data/processed/predictions/test_densenet121.parquet
+      - data/processed/predictions/test_resnet50.parquet
+    params:
+      - eval
+      - cohorts
+    metrics:
+      - reports/eval/evaluation.json:
+          cache: false
+    outs:
+      - reports/eval/tables:
+          cache: false
+      - reports/figures/eval:
+          cache: false
+
+  gradcam_check:
+    cmd: python -m cxr_eval.stages.gradcam_check
+    deps:
+      - src/cxr_eval/eval/gradcam.py
+      - src/cxr_eval/stages/gradcam_check.py
+      - reports/frozen/operating_point.json
+      - models
+      - data/processed/predictions/test_densenet121.parquet
+      - data/processed/predictions/test_resnet50.parquet
+    params:
+      - eval.gradcam_review_sample
+    metrics:
+      - reports/eval/gradcam.json:
+          cache: false
