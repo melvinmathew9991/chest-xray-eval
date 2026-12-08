@@ -5,7 +5,7 @@
 - Wrote `docs/ACCEPTANCE_CRITERIA.md` v1.0 before any data or training code.
 - Operating point: specificity 0.70, threshold set on validation and frozen.
 - Primary criteria: AC-1 sensitivity, AC-2 specificity transfer, AC-4 subgroup sensitivity.
-- Status: awaiting owner sign-off.
+- Status: signed off and locked by the owner on 2026-12-08.
 
 ## Sprint 2: Data and cohorts (2026-12-08)
 
@@ -25,6 +25,9 @@
 
 **Results on real data**
 - None yet. Waiting for the first run on the owner's laptop.
+
+**Owner decisions (2026-12-08)**
+- Experiment tracking: MLflow on the owner's laptop. Azure ML is not used; an Azure ML config will be kept ready but not run.
 
 **Open**
 - The mapping file's exact field names have not been seen yet. They will be confirmed from `inspect_mapping.py` output on the real file.

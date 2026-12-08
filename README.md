@@ -8,7 +8,7 @@ A reproducible pipeline that trains a chest X-ray classifier on the RSNA Pneumon
 
 | Sprint | Content | State |
 |---|---|---|
-| 1 | Intended use and acceptance criteria | Done, awaiting sign-off |
+| 1 | Intended use and acceptance criteria | Done, locked 2026-12-08 |
 | 2 | Data and cohorts | Code done; awaiting first run on real data |
 | 3 | Data risk assessment | Not started |
 | 4 | Annotation quality | Not started |
