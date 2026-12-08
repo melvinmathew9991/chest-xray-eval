@@ -4,7 +4,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.0 (draft, awaiting owner sign-off) |
+| Version | 1.0 — **locked** |
+| Signed off | 2026-12-08 by Melvin Mathew (project owner) |
 | Written | 2026-12-08 |
 | Status | Written and committed **before any data loading, training or evaluation code exists in this repository** |
 | Change rule | These criteria are frozen once signed off. They are not edited after any test-set result is seen. Any later change goes in the *Deviations* section with date and reason, and the original criterion is still reported as pass/fail. |
