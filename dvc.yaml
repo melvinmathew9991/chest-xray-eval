@@ -200,3 +200,45 @@ stages:
     metrics:
       - reports/eval/gradcam.json:
           cache: false
+
+  failure_modes:
+    cmd: python -m cxr_eval.stages.failure_modes
+    deps:
+      - src/cxr_eval/stages/failure_modes.py
+      - reports/frozen/operating_point.json
+      - data/processed/predictions/test_densenet121.parquet
+      - data/processed/predictions/test_resnet50.parquet
+      - data/interim/image_stats.parquet
+      - data/interim/annotation_agreement.parquet
+    params:
+      - failure
+    metrics:
+      - reports/failure/failure_modes.json:
+          cache: false
+    outs:
+      - reports/failure/failure_tags.csv:
+          cache: false
+
+  report:
+    cmd: python -m cxr_eval.stages.report
+    deps:
+      - src/cxr_eval/report
+      - src/cxr_eval/stages/report.py
+      - reports/data/split_summary.json
+      - reports/data/risk_assessment.json
+      - reports/annotation/annotation_quality.json
+      - reports/frozen/operating_point.json
+      - reports/training
+      - reports/eval/evaluation.json
+      - reports/eval/gradcam.json
+      - reports/failure/failure_modes.json
+    params:
+      - run_label
+      - eval.criteria
+    outs:
+      - reports/eval/acceptance.json:
+          cache: false
+      - reports/REPORT.md:
+          cache: false
+      - reports/MODEL_CARD.md:
+          cache: false
