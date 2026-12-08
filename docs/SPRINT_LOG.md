@@ -31,3 +31,19 @@
 
 **Open**
 - The mapping file's exact field names have not been seen yet. They will be confirmed from `inspect_mapping.py` output on the real file.
+
+## Sprint 3: Data risk assessment (2026-12-08)
+
+**Built**
+- `image_stats` stage: decodes every DICOM in parallel; records an MD5 of the pixels, size, bit depth, photometric interpretation, transfer syntax and intensity statistics.
+- `cxr_eval.data.risk`: class balance and `pos_weight`, missing values, age outliers, exact duplicates, images per patient, view confounding (chi-square, Cramér's V, AP/PA prevalence ratio), metadata-only baseline AUROC on validation, image properties, box statistics.
+- `assess_data_risk` stage: writes `risk_assessment.json`, a generated `DATA_RISK_FINDINGS.md`, CSV tables and three figures.
+- `docs/DATA_RISK_ASSESSMENT.md`: ten risks, how each is measured, the pre-declared handling and the residual risk.
+- 5 new tests (19 in total). Full `dvc repro` run on synthetic data in a scratch copy.
+
+**Deviations**
+- **Change to Sprint 2's split:** `make_splits` now also depends on `image_stats` and joins patients that share an identical image into one split group, so an exact duplicate can never be in train and test at once. A second leakage assertion still checks the original patient key.
+- Added the metadata-only baseline (view, sex, age band → label). It was not in the original plan. It turns the view-confounding risk into a number the image model must beat. It uses train and validation only.
+
+**Results on real data**
+- None yet. Waiting for the owner's run.

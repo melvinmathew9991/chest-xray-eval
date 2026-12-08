@@ -17,7 +17,7 @@ addopts = "-q"
 filterwarnings = ["ignore:Invalid value for VR AS"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py310"
 
 [tool.ruff.lint]

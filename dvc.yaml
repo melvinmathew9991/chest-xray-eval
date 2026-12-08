@@ -27,6 +27,15 @@ stages:
       - reports/data/nih_mapping_check.json:
           cache: false
 
+  image_stats:
+    cmd: python -m cxr_eval.stages.image_stats
+    deps:
+      - src/cxr_eval/data/image_stats.py
+      - src/cxr_eval/stages/image_stats.py
+      - data/raw/rsna/stage_2_train_images
+    outs:
+      - data/interim/image_stats.parquet
+
   make_splits:
     cmd: python -m cxr_eval.stages.make_splits
     deps:
@@ -35,6 +44,7 @@ stages:
       - src/cxr_eval/stages/make_splits.py
       - data/interim/metadata.parquet
       - data/interim/nih_map.parquet
+      - data/interim/image_stats.parquet
     params:
       - seed
       - split
@@ -46,4 +56,25 @@ stages:
           cache: false
     plots:
       - reports/data/test_subgroup_counts.csv:
+          cache: false
+
+  assess_data_risk:
+    cmd: python -m cxr_eval.stages.assess_data_risk
+    deps:
+      - src/cxr_eval/data/risk.py
+      - src/cxr_eval/viz.py
+      - src/cxr_eval/stages/assess_data_risk.py
+      - data/processed/splits.parquet
+      - data/interim/image_stats.parquet
+    params:
+      - cohorts
+    metrics:
+      - reports/data/risk_assessment.json:
+          cache: false
+    outs:
+      - reports/data/DATA_RISK_FINDINGS.md:
+          cache: false
+      - reports/data/tables:
+          cache: false
+      - reports/figures/data:
           cache: false
