@@ -36,9 +36,13 @@ def pick_device() -> torch.device:
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def make_loader(ds: CXRDataset, batch_size: int, shuffle: bool, num_workers: int, seed: int) -> DataLoader:
+def make_loader(ds: CXRDataset, batch_size: int, shuffle: bool, num_workers: int, seed: int,
+                persistent: bool = True) -> DataLoader:
+    """persistent=False for the training loader: persistent workers keep the copy of the dataset they
+    started with, so ds.set_epoch() would never reach them and every epoch would reuse epoch 0's
+    augmentation."""
     return DataLoader(ds, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers,
-                      pin_memory=torch.cuda.is_available(), persistent_workers=num_workers > 0,
+                      pin_memory=torch.cuda.is_available(), persistent_workers=persistent and num_workers > 0,
                       generator=torch.Generator().manual_seed(seed))
 
 
@@ -104,7 +108,7 @@ def train_model(arch: str, splits: pd.DataFrame, cache_index: pd.DataFrame, para
 
     train_ds = CXRDataset(cache, train["cache_row"], train["label"], cfg["image_size"], train=True, seed=seed)
     val_ds = CXRDataset(cache, val["cache_row"], val["label"], cfg["image_size"], train=False, seed=seed)
-    train_loader = make_loader(train_ds, cfg["batch_size"], True, cfg["num_workers"], seed)
+    train_loader = make_loader(train_ds, cfg["batch_size"], True, cfg["num_workers"], seed, persistent=False)
     val_loader = make_loader(val_ds, cfg["batch_size"], False, cfg["num_workers"], seed)
 
     model = build_model(arch, pretrained=cfg["pretrained"]).to(device)

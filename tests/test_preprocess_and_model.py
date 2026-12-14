@@ -67,6 +67,20 @@ def test_dataset_output_and_determinism(tmp_path):
     assert not torch.equal(first, train[0][0])  # augmentation changes per epoch
 
 
+def test_train_loader_workers_see_new_epoch(tmp_path):
+    """Regression: persistent DataLoader workers keep a stale dataset copy, freezing augmentation at epoch 0."""
+    from cxr_eval.model.train import make_loader
+
+    np.save(tmp_path / "c.npy", np.random.default_rng(0).integers(0, 255, (2, 40, 40), dtype=np.uint8))
+    ds = CXRDataset(tmp_path / "c.npy", [0, 1], [0, 1], 32, train=True)
+    loader = make_loader(ds, batch_size=2, shuffle=False, num_workers=1, seed=0, persistent=False)
+    batches = []
+    for epoch in range(2):
+        ds.set_epoch(epoch)
+        batches.append(next(iter(loader))[0])
+    assert not torch.equal(batches[0], batches[1])
+
+
 def test_perturbations_stay_in_range():
     x = torch.rand(1, 32, 32)
     assert 0 <= add_gaussian_noise(x, 0.5, torch.Generator().manual_seed(0)).min()
