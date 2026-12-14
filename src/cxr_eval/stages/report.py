@@ -24,6 +24,8 @@ def main() -> None:
     for r in acc["criteria"]:
         print(f"{r['id']}: {r['status']}  {r['result']}")
     print(f"=> {acc['primary_verdict']}")
+    if "original_rule" in acc:
+        print(f"=> original single-threshold rule: {acc['original_rule']['primary_verdict']}")
 
 
 if __name__ == "__main__":

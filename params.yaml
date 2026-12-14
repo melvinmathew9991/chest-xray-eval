@@ -76,6 +76,10 @@ train:
 
 eval:
   target_specificity: 0.70
+  # Decision rule. "global" = one threshold (original, locked section 4). "per_view" = one threshold per view,
+  # each at target_specificity on validation (deviation D-1, docs/ACCEPTANCE_CRITERIA.md section 9).
+  # The original rule is always reported as well.
+  threshold_mode: per_view
   n_boot: 2000
   ece_bins: 15
   noise_sigma: 0.05

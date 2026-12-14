@@ -7,6 +7,7 @@ by hand, so `scripts/verify_report.py` can re-render and compare.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -36,6 +37,13 @@ def load_context(params: dict, root: Path) -> dict:
     ctx = {k: _load(root, v) for k, v in SOURCES.items()}
     ctx["histories"] = {a: _load(root, f"reports/training/history_{a}.json") for a in params["train"]["archs"]}
     ctx["acceptance"] = verdicts(ctx["evaluation"], ctx["gradcam"], params["eval"]["criteria"])
+    ev, gc = ctx["evaluation"], ctx["gradcam"]
+    if ev and "original_rule" in ev:  # deviation D-1: the original criteria are still reported as pass/fail
+        ev0 = {**ev, **{k: ev["original_rule"][k] for k in ("overall", "subgroups", "robustness")}}
+        gc0 = {**gc, **gc["original_rule"]} if gc and "original_rule" in gc else None
+        original = verdicts(ev0, gc0, params["eval"]["criteria"])
+        original["rule"] = ev["original_rule"]["rule"]
+        ctx["acceptance"]["original_rule"] = original
     ctx["review"] = manual_review_counts(root)
     ctx["params"] = params
     return ctx
@@ -54,7 +62,7 @@ def manual_review_counts(root: Path) -> dict:
 
 
 def f(x, digits: int = 3) -> str:
-    if x is None:
+    if x is None or (isinstance(x, float) and math.isnan(x)):
         return "—"
     if isinstance(x, float):
         return f"{x:.{digits}f}"
@@ -67,8 +75,28 @@ def ci(d: dict | None, digits: int = 3) -> str:
     return f"{d['point']:.{digits}f} ({d['ci_lower']:.{digits}f}–{d['ci_upper']:.{digits}f})"
 
 
+def _threshold_text(op: dict) -> str:
+    """The frozen decision rule, in words."""
+    by_view = op.get("threshold_by_view") if op.get("threshold_mode") == "per_view" else None
+    if not by_view:
+        return f"probability ≥ {f(op['threshold_probability'], 4)}"
+    return ("per-view thresholds (deviation D-1): " + ", ".join(f"{v} ≥ {f(t, 4)}" for v, t in by_view.items())
+            + f"; original single threshold {f(op['threshold_probability'], 4)}")
+
+
 def _status_word(s: str) -> str:
     return {"pass": "**PASS**", "fail": "**FAIL**"}.get(s, "not evaluated")
+
+
+def _loss_text(history: dict) -> str:
+    """Loss, sampling and noise-augmentation settings of a training run, as one clause."""
+    pw = history.get("pos_weight")
+    parts = [f"BCE with pos_weight {pw}" if pw is not None else "unweighted BCE"]
+    if history.get("view_balanced_sampling"):
+        parts.append("view-balanced sampling (P(label) / P(label | view))")
+    if history.get("noise_aug_max_sigma"):
+        parts.append(f"Gaussian-noise augmentation (σ ≤ {history['noise_aug_max_sigma']})")
+    return ", ".join(parts)
 
 
 def render_report(ctx: dict) -> str:
@@ -117,13 +145,14 @@ def render_report(ctx: dict) -> str:
         init = "ImageNet-pretrained" if p["train"]["pretrained"] else "Randomly initialised"
         L += [f"{init} {', '.join(hist)} fine-tuned at {p['train']['image_size']} px "
               f"(PyTorch {any_h['torch_version']}, device {any_h['device']}, mixed precision {any_h['amp']}, "
-              f"seed {p['seed']}), BCE with pos_weight {any_h['pos_weight']}, AdamW lr {p['train']['lr']}, "
+              f"seed {p['seed']}), {_loss_text(any_h)}, AdamW lr {p['train']['lr']}, "
               f"up to {p['train']['epochs']} epochs with early stopping on validation AUROC. "
               f"Experiment tracking: {any_h['tracking']} (Azure ML not used).", ""]
     if op:
         L += [f"Model selected on validation AUROC: {op['candidates_val_auroc']} → **{op['selected_arch']}**. "
-              f"Temperature scaling fitted on validation (T = {f(op['temperature'])}). Threshold frozen on validation at "
-              f"target specificity {op['target_specificity']} (validation specificity {f(op['val_specificity_at_threshold'])}, "
+              f"Temperature scaling fitted on validation (T = {f(op['temperature'])}). Decision rule frozen on validation "
+              f"({_threshold_text(op)}) at target specificity {op['target_specificity']} "
+              f"(validation specificity {f(op['val_specificity_at_threshold'])}, "
               f"sensitivity {f(op['val_sensitivity_at_threshold'])}). The test set was scored once after freezing. "
               f"95% CIs: patient-level percentile bootstrap, {p['eval']['n_boot']} resamples.", ""]
     else:
@@ -139,6 +168,15 @@ def render_report(ctx: dict) -> str:
         L.append(f"| {r['id']} | {r['criterion']} ({r['type'].lower()}) | {r['target']} | {r['result']} "
                  f"| {_status_word(r['status'])} |")
     L += ["", f"**Overall: {acc['primary_verdict']}.**", ""]
+    if "original_rule" in acc:
+        orig = acc["original_rule"]
+        L += ["### Original rule (single threshold), reported as the change rule requires", "",
+              "Deviation D-1 (`docs/ACCEPTANCE_CRITERIA.md` §9) replaced the single threshold with one per view after "
+              "test results had been seen. The table below applies the original, locked rule to the same predictions.",
+              "", "| ID | Criterion | Result | Status |", "|---|---|---|---|"]
+        for r in orig["criteria"]:
+            L.append(f"| {r['id']} | {r['criterion']} | {r['result']} | {_status_word(r['status'])} |")
+        L += ["", f"**Overall under the original rule: {orig['primary_verdict']}.**", ""]
 
     if ev:
         L += ["### Subgroups", "", "| Subgroup | n (pos) | Sensitivity (95% CI) | AUROC (95% CI) | Gap sens / AUROC |",
@@ -160,17 +198,26 @@ def render_report(ctx: dict) -> str:
         L += ["### Calibration and robustness", "",
               f"ECE raw {f(o['ece_raw'])} → temperature-scaled {ci(o['ece_temperature_scaled'])}; Brier raw "
               f"{f(o['brier_raw'])} → {f(o['brier_temperature_scaled'])}. Robustness (same threshold): "
-              + "; ".join(f"{r['condition']} sens {f(r['sensitivity'])}, AUROC {f(r['auroc'])}" for r in ev["robustness"])
+              + "; ".join(f"{r['condition']} sens {f(r['sensitivity'])}, spec {f(r['specificity'])}, AUROC {f(r['auroc'])}"
+                          for r in ev["robustness"])
               + ".", ""]
         for name, sec in ev["secondary_models"].items():
             L += [f"Secondary model {name} (reported only): test AUROC {ci(sec['auroc'])}.", ""]
 
     L += ["## 5. Explainability", ""]
     if gc:
-        L += [f"Grad-CAM peak inside a radiologist box for {f(gc['pointing_game_hit_rate'])} of "
-              f"{gc['true_positives_with_boxes']} test true positives (a random point would hit "
-              f"{f(gc['pointing_game_chance_rate'])}). Mean share of Grad-CAM mass in the outer image border "
-              f"(where markers and text sit): {f(gc['border_cam_mass_mean'])}.", ""]
+        border = gc.get("border_cam_mass_mean")
+        empty = gc.get("empty_cams", 0)
+        border_text = (f(border) if border is not None
+                       else "not available (no Grad-CAM map had any positive activation)")
+        text = (f"Grad-CAM peak inside a radiologist box for {f(gc['pointing_game_hit_rate'])} of "
+                f"{gc['true_positives_with_boxes']} test true positives (a random point would hit "
+                f"{f(gc['pointing_game_chance_rate'])}). Mean share of Grad-CAM mass in the outer image border "
+                f"(where markers and text sit): {border_text}.")
+        if empty:
+            text += (f" {empty} of {gc['true_positives_with_boxes']} maps were empty (no positive activation); "
+                     "they count as misses in the pointing game and are left out of the border share.")
+        L += [text, ""]
     rv = ctx["review"]
     if rv["status"] == "done":
         L += [f"Manual review of {rv['reviewed']} random Grad-CAM maps: {rv['counts']}.", ""]
@@ -205,7 +252,14 @@ def render_report(ctx: dict) -> str:
     L += ["## 8. Limitations and residual risks", ""]
     failed = [r["id"] for r in acc["criteria"] if r["status"] == "fail"]
     not_eval = [r["id"] for r in acc["criteria"] if r["status"] == "not evaluated"]
-    if failed:
+    failed0: list[str] = []
+    if "original_rule" in acc:
+        failed0 = [r["id"] for r in acc["original_rule"]["criteria"] if r["status"] == "fail"]
+        L.append(f"- Criteria not met with deviation D-1: {', '.join(failed) or 'none'}; under the original "
+                 f"single-threshold rule: {', '.join(failed0) or 'none'}. The decision rule (not the acceptance "
+                 "thresholds) was changed after test results had been seen (`docs/ACCEPTANCE_CRITERIA.md` §9), so "
+                 "test estimates are somewhat optimistic.")
+    elif failed:
         L.append(f"- Criteria not met: {', '.join(failed)}. Reported as not met; criteria were not changed after results.")
     if not_eval:
         L.append(f"- Criteria not evaluated: {', '.join(not_eval)}.")
@@ -214,11 +268,34 @@ def render_report(ctx: dict) -> str:
           "- RSNA prevalence is enriched by design, so positive predictive value in a real worklist would be lower.",
           "- View position (AP vs PA) is a known shortcut; see within-view results and the metadata-only baseline.",
           "- Exact-hash duplicate detection misses near-duplicates.",
-          "- Grad-CAM shows where the model's evidence is, not why; the pointing game uses boxes only on positives.", ""]
+          "- Grad-CAM shows where the model's evidence is, not why; the pointing game uses boxes only on positives."]
+    if ev:
+        views = [g for g in ev["subgroups"] if g["evaluable"] and g["subgroup"].startswith("view=")]
+        both_rules_fail = "original_rule" in acc and failed and failed0
+        if views and both_rules_fail:
+            within = ", ".join(f"{g['subgroup'].removeprefix('view=')} {f(g['auroc']['point'])}" for g in views)
+            L.append(f"- Discrimination within each view (AUROC {within}) is the limit: neither the single threshold "
+                     f"nor per-view thresholds meet every primary criterion. Input was {p['train']['image_size']} px; "
+                     "a higher input resolution (e.g. "
+                     "512 px, to help with small opacities) is future work. It would need the model, temperature and "
+                     "threshold frozen on validation first, and a fresh or explicitly disclosed reuse of the test split.")
+        clean_spec = ev["overall"]["specificity"]["point"]
+        for r in ev["robustness"]:
+            if r["condition"] != "clean" and clean_spec - r["specificity"] > 0.05:
+                L.append(f"- Under {r['condition']}, specificity at the frozen rule falls from {f(clean_spec)} to "
+                         f"{f(r['specificity'])}: the ranking may hold while the operating point moves. AC-7/AC-8 "
+                         "check only sensitivity and AUROC.")
+    L.append("")
     L += ["## 9. Reproducibility", "",
           "`dvc repro` rebuilds every number from the raw download (README §2–3). Source files: "
           + ", ".join(f"`{v}`" for v in SOURCES.values()) + ".", ""]
     return "\n".join(L)
+
+
+def _failed_text(criteria: list[dict]) -> str:
+    """'; AC-1 not met' for the failed criteria, or '' when none failed."""
+    failed = [r["id"] for r in criteria if r["status"] == "fail"]
+    return f"; {', '.join(failed)} not met" if failed else ""
 
 
 def render_model_card(ctx: dict) -> str:
@@ -233,7 +310,7 @@ def render_model_card(ctx: dict) -> str:
           "single-logit head), input {p['train']['image_size']} px grayscale "
           "replicated to 3 channels.",
           f"- Output: probability after temperature scaling (T = {f(op['temperature']) if op else '—'}); flag when "
-          f"probability ≥ {f(op['threshold_probability'], 4) if op else '—'} (frozen on validation at specificity "
+          f"{_threshold_text(op) if op else '—'} (frozen on validation at specificity "
           f"{p['eval']['target_specificity']}).",
           "- Version: see git history; trained by `dvc repro` with `params.yaml`.", "",
           "## Intended use", "",
@@ -249,7 +326,10 @@ def render_model_card(ctx: dict) -> str:
         o = ev["overall"]
         L += [f"- AUROC {ci(o['auroc'])}", f"- Sensitivity {ci(o['sensitivity'])}, specificity {ci(o['specificity'])} "
               "at the frozen threshold", f"- ECE (temperature-scaled) {ci(o['ece_temperature_scaled'])}",
-              f"- Acceptance verdict: {acc['primary_verdict']}"]
+              f"- Acceptance verdict: {acc['primary_verdict']}{_failed_text(acc['criteria'])}"
+              + (f" (with deviation D-1; under the original single-threshold rule: "
+                 f"{acc['original_rule']['primary_verdict']}{_failed_text(acc['original_rule']['criteria'])})"
+                 if "original_rule" in acc else "")]
         weakest = [g for g in ev["subgroups"] if g["evaluable"]]
         if weakest:
             w = min(weakest, key=lambda g: g["sensitivity_gap"])
