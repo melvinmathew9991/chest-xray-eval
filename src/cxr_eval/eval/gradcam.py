@@ -64,3 +64,14 @@ def border_mass(cam: np.ndarray, frac: float = 0.125) -> float:
     inner = cam[bh:h - bh, bw:w - bw].sum()
     total = cam.sum()
     return float((total - inner) / total) if total > 0 else float("nan")
+
+
+def summarise_border_mass(values: list[float]) -> tuple[float | None, int]:
+    """Mean border share over non-empty CAMs, and how many CAMs were empty (no positive activation).
+
+    An all-zero CAM has no border share (border_mass returns NaN); it is counted, not averaged.
+    Returns (None, n_empty) when no CAM had any activation.
+    """
+    finite = [v for v in values if np.isfinite(v)]
+    mean = float(np.mean(finite)) if finite else None
+    return mean, len(values) - len(finite)

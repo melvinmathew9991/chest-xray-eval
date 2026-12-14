@@ -9,7 +9,14 @@ from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, generate_uid
 
 from cxr_eval.data.preprocess import build_cache, load_dicom_unit, to_cache
-from cxr_eval.eval.gradcam import GradCAM, border_mass, box_area_fraction, peak_in_original, point_in_boxes
+from cxr_eval.eval.gradcam import (
+    GradCAM,
+    border_mass,
+    box_area_fraction,
+    peak_in_original,
+    point_in_boxes,
+    summarise_border_mass,
+)
 from cxr_eval.model.dataset import CXRDataset, add_gaussian_noise, augment, scale_contrast
 from cxr_eval.model.nets import build_model, gradcam_layer
 
@@ -151,3 +158,14 @@ def test_pointing_game_geometry():
     border = np.zeros((16, 16))
     border[0, :] = 1
     assert border_mass(border) == pytest.approx(1.0)
+
+
+def test_empty_cams_never_produce_nan_summary():
+    # An all-zero CAM (ReLU removed every activation) has no border share.
+    assert np.isnan(border_mass(np.zeros((16, 16))))
+    full = np.zeros((16, 16))
+    full[0, :] = 1
+    mean, empty = summarise_border_mass([border_mass(full), border_mass(np.zeros((16, 16)))])
+    assert mean == pytest.approx(1.0) and empty == 1
+    assert summarise_border_mass([border_mass(np.zeros((16, 16)))] * 3) == (None, 3)  # was NaN before the fix
+    assert summarise_border_mass([]) == (None, 0)
