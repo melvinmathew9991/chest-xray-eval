@@ -58,7 +58,12 @@ train:
   image_size: 224
   epochs: 15
   batch_size: 32
-  lr: 1.0e-4
+  lr: 1.0e-4                        # v3: back to v1's value (v2 tried 3e-5 with view sampling: worse)
+  # Changes after the v1 audit; see docs/SPRINT_LOG.md ("v2 training", "v3 training"):
+  pos_weight: false                 # v1 used neg/pos (~3.5): logit shift that temperature cannot undo (AC-6)
+  view_balanced_sampling: false     # v2 tried it: barely narrowed the PA gap and lowered within-view AUROC
+  noise_aug_max_sigma: 0.05         # Gaussian noise, sigma ~ U(0, max), on noise_aug_prob of training images (AC-7)
+  noise_aug_prob: 0.5
   weight_decay: 1.0e-4
   early_stopping_patience: 3        # epochs without validation-AUROC improvement
   num_workers: 4

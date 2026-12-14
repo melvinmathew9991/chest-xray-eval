@@ -81,6 +81,35 @@ def test_train_loader_workers_see_new_epoch(tmp_path):
     assert not torch.equal(batches[0], batches[1])
 
 
+def test_view_balance_weights_remove_view_label_association():
+    import pandas as pd
+
+    from cxr_eval.model.train import view_balance_weights
+
+    # AP: 6 of 10 positive; PA: 1 of 10 positive; two rows without a view (one of each class).
+    views = pd.Series(["AP"] * 10 + ["PA"] * 10 + [None, None])
+    labels = pd.Series([1] * 6 + [0] * 4 + [1] + [0] * 9 + [1, 0])
+    w = view_balance_weights(views, labels)
+    prevalence = labels.mean()
+    for view in ("AP", "PA"):
+        m = (views == view).to_numpy()
+        assert np.average(labels[m], weights=w[m]) == pytest.approx(prevalence)  # same positive rate per view
+        assert w[m].sum() == pytest.approx(m.sum())  # each view keeps its share of draws
+    assert np.average(labels, weights=w) == pytest.approx(prevalence)  # overall prevalence unchanged
+    assert np.isfinite(w).all() and (w > 0).all()
+
+
+def test_noise_augmentation_is_seeded_and_optional():
+    x = torch.full((1, 32, 32), 0.5)
+    clean = augment(x, 24, np.random.default_rng(3))
+    noisy_a = augment(x, 24, np.random.default_rng(3), noise_sigma_max=0.05, noise_prob=1.0)
+    noisy_b = augment(x, 24, np.random.default_rng(3), noise_sigma_max=0.05, noise_prob=1.0)
+    assert torch.equal(noisy_a, noisy_b)  # deterministic for a given rng
+    assert not torch.equal(clean, noisy_a)
+    assert 0 <= noisy_a.min() and noisy_a.max() <= 1
+    assert torch.equal(clean, augment(x, 24, np.random.default_rng(3), noise_sigma_max=0.05, noise_prob=0.0))
+
+
 def test_perturbations_stay_in_range():
     x = torch.rand(1, 32, 32)
     assert 0 <= add_gaussian_noise(x, 0.5, torch.Generator().manual_seed(0)).min()
