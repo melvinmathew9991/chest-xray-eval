@@ -1,0 +1,57 @@
+{
+  "false_negatives": 153,
+  "false_negatives_with_no_tag": 27,
+  "note": "Tags are candidate causes for manual review; enrichment > 1 means the tag is more common among misses.",
+  "selected_arch": "resnet50",
+  "tags": [
+    {
+      "description": "radiologist boxes cover less than the 25th percentile of box area among test positives",
+      "enrichment_fn_over_tp": 2.479,
+      "fn_count": 75,
+      "fn_share": 0.4902,
+      "tag": "small_opacity",
+      "tp_share": 0.1977
+    },
+    {
+      "description": "only one radiologist box",
+      "enrichment_fn_over_tp": 1.519,
+      "fn_count": 88,
+      "fn_share": 0.5752,
+      "tag": "single_box",
+      "tp_share": 0.3785
+    },
+    {
+      "description": "NIH text-mined label is not pneumonia-like (label disagreement, Sprint 4)",
+      "enrichment_fn_over_tp": 1.78,
+      "fn_count": 65,
+      "fn_share": 0.4248,
+      "tag": "nih_not_pneumonia_like",
+      "tp_share": 0.2387
+    },
+    {
+      "description": "PA view (lower prior of pneumonia than AP, see data risk R8)",
+      "enrichment_fn_over_tp": 0.856,
+      "fn_count": 32,
+      "fn_share": 0.2092,
+      "tag": "view_pa",
+      "tp_share": 0.2444
+    },
+    {
+      "description": "patient aged 80-100",
+      "enrichment_fn_over_tp": 3.702,
+      "fn_count": 4,
+      "fn_share": 0.0261,
+      "tag": "age_80_plus",
+      "tp_share": 0.0071
+    },
+    {
+      "description": "pixel standard deviation in the lowest 10% of the test cohort",
+      "enrichment_fn_over_tp": 0.982,
+      "fn_count": 14,
+      "fn_share": 0.0915,
+      "tag": "low_contrast",
+      "tp_share": 0.0932
+    }
+  ],
+  "test_positives": 861
+}

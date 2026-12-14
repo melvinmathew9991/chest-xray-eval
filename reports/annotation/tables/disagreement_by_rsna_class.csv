@@ -1,0 +1,4 @@
+rsna_class,n,disagreement_rate,cohen_kappa
+Lung Opacity,6012,0.2756,0.0
+No Lung Opacity / Not Normal,11821,0.4758,0.0
+Normal,8851,0.3805,0.0

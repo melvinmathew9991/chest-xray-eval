@@ -1,0 +1,106 @@
+{
+  "coverage": {
+    "images_compared": 26684,
+    "images_without_nih_label": 0,
+    "labelled_images": 26684
+  },
+  "crosstab": {
+    "columns": [
+      "No Finding",
+      "Pneumonia-like",
+      "Other findings"
+    ],
+    "data": [
+      [
+        556,
+        4355,
+        1101
+      ],
+      [
+        1958,
+        5624,
+        4239
+      ],
+      [
+        4155,
+        3368,
+        1328
+      ]
+    ],
+    "index": [
+      "Lung Opacity",
+      "No Lung Opacity / Not Normal",
+      "Normal"
+    ]
+  },
+  "nih_positive_findings": [
+    "Pneumonia",
+    "Consolidation",
+    "Infiltration"
+  ],
+  "primary_pneumonia_like": {
+    "cohen_kappa": {
+      "ci_lower": 0.1898,
+      "ci_upper": 0.2136,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.202
+    },
+    "disagreement_rate": {
+      "ci_lower": 0.3926,
+      "ci_upper": 0.4057,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.3991
+    },
+    "n_groups": 11452,
+    "n_images": 26684,
+    "nih_agrees_on_rsna_negatives": {
+      "ci_lower": 0.5569,
+      "ci_upper": 0.5734,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.565
+    },
+    "nih_agrees_on_rsna_positives": {
+      "ci_lower": 0.7114,
+      "ci_upper": 0.7377,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.7244
+    }
+  },
+  "secondary_pneumonia_strict": {
+    "cohen_kappa": {
+      "ci_lower": 0.0471,
+      "ci_upper": 0.0673,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.0573
+    },
+    "disagreement_rate": {
+      "ci_lower": 0.2181,
+      "ci_upper": 0.2376,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.2281
+    },
+    "n_groups": 11452,
+    "n_images": 26684,
+    "nih_agrees_on_rsna_negatives": {
+      "ci_lower": 0.9765,
+      "ci_upper": 0.9807,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.9787
+    },
+    "nih_agrees_on_rsna_positives": {
+      "ci_lower": 0.0543,
+      "ci_upper": 0.068,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.061
+    }
+  },
+  "status": "ok"
+}

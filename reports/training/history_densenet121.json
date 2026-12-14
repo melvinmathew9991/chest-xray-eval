@@ -1,0 +1,51 @@
+{
+  "arch": "densenet121",
+  "device": "cuda",
+  "amp": true,
+  "best_epoch": 1,
+  "best_val_auroc_intended_use": 0.8775,
+  "epochs_run": 5,
+  "pos_weight": null,
+  "view_balanced_sampling": false,
+  "noise_aug_max_sigma": 0.05,
+  "tracking": "mlflow",
+  "mlflow_run_id": "3bcaf9e4e6604bcdb27c1e033e4fd045",
+  "torch_version": "2.6.0+cu124",
+  "history": [
+    {
+      "epoch": 0,
+      "train_loss": 0.39404013877997646,
+      "val_auroc": 0.8702112654783565,
+      "lr": 9.890738003669029e-05,
+      "seconds": 127.4
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.365256091415394,
+      "val_auroc": 0.8774883295109432,
+      "lr": 9.567727288213005e-05,
+      "seconds": 92.4
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.35054911218209917,
+      "val_auroc": 0.8725356814504479,
+      "lr": 9.045084971874738e-05,
+      "seconds": 91.8
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.33382495633987813,
+      "val_auroc": 0.8766891904975458,
+      "lr": 8.345653031794292e-05,
+      "seconds": 92.3
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.3186877764347106,
+      "val_auroc": 0.8765842393598523,
+      "lr": 7.500000000000001e-05,
+      "seconds": 93.1
+    }
+  ]
+}
