@@ -1,7 +1,6 @@
 # Data and models — never committed (tracked by DVC instead)
-data/raw/
-data/interim/
-data/processed/
+# data/ is a link to C:\cxr-data (outside OneDrive). RSNA's rules forbid redistributing any of it.
+data/
 *.dcm
 *.parquet
 *.pt
@@ -33,3 +32,6 @@ venv/
 .DS_Store
 Thumbs.db
 *.egg-info/
+
+# Old Kaggle run notebook: predates the core.no_scm fix and the v3 settings; kept locally only
+notebooks/kaggle_run.ipynb

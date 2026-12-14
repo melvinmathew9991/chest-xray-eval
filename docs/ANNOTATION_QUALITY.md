@@ -2,6 +2,8 @@
 
 > Research use only. Not a medical device. Not for clinical decision-making.
 
+**Status:** run on the real data on 2026-12-11. All 26,684 labelled images had an NIH match (none missing). Results: [`reports/annotation/ANNOTATION_FINDINGS.md`](../reports/annotation/ANNOTATION_FINDINGS.md). Sprint 7 used the per-image flag: among the v3 model's missed positives, images that NIH did *not* label pneumonia-like are over-represented (`reports/failure/failure_modes.json`).
+
 ## Question
 
 The RSNA images are a subset of NIH ChestX-ray14. NIH labelled every image automatically by text-mining the radiology report. RSNA had radiologists re-read the images. **How often do the two labels disagree for the same image?** The answer shows how noisy cheap, report-derived labels are compared with expert image reads. It also gives Sprint 7 a per-image flag to check whether model errors cluster on contested images.

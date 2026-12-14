@@ -1,5 +1,7 @@
 # Sprint log
 
+> **Current status (2026-12-11):** four real-data runs recorded below (v1, v2, v3, v3 + D-1). Current outputs: v3 with per-view thresholds. Verdict: does not meet primary criteria (AC-1 with D-1; AC-4 under the original rule). Entries are kept as written at the time, so the older "no results yet" lines are history.
+
 ## Sprint 1: Intended use and acceptance criteria (2026-12-08)
 
 - Wrote `docs/ACCEPTANCE_CRITERIA.md` v1.0 before any data or training code.
@@ -31,6 +33,7 @@
 
 **Open**
 - The mapping file's exact field names have not been seen yet. They will be confirmed from `inspect_mapping.py` output on the real file.
+- **Resolved 2026-12-11:** the real file is a list of 30,000 records. Detection found exactly one RSNA-ID field (`subset_img_id`) and one NIH-image field (`img_id`). All 30,000 mapped images are in `Data_Entry_2017.csv` with no patient-ID mismatch, and all 26,684 labelled RSNA training images are mapped, so no fallback is needed. They come from 11,452 patients; 4,355 patients (38%) have more than one image, covering 19,587 images (73%), which confirms that splitting by RSNA ID would have leaked patients.
 
 ## Sprint 3: Data risk assessment (2026-12-08)
 
@@ -103,3 +106,76 @@
 
 **Results on real data**
 - None in this repository yet. They are produced by running §2–3 of the README on the owner's laptop.
+
+## Maintenance (2026-12-09)
+
+**Fixed**
+- The report printed `nan` for the Grad-CAM border-attention share when every map was empty (all-zero after ReLU). Empty maps are now counted (`empty_cams` in `gradcam.json`) and left out of the border average, which is `null` when no map has activation; the report says "not available" and states how many maps were empty. The report's number formatter never prints NaN. AC-9 is unchanged: an empty map still counts as a pointing-game miss, as the locked definition covers all true positives with boxes. 2 new tests (53 in total).
+
+**Changed**
+- `requirements.txt` pins exact versions (verified together: ruff clean, 53 tests pass, smoke run verifies). README and CI install `torch==2.6.0` / `torchvision==0.21.0` to match.
+
+## First real run, v1 (2026-12-11)
+
+**Fixed before the run**
+- Training augmentation was frozen at epoch 0: persistent DataLoader workers keep the dataset copy they started with, so `set_epoch()` never reached them. The training loader no longer uses persistent workers; regression test added.
+- `dvc repro` failed at the first stage on this laptop ("outside of git repository"): DVC resolves the `data\` junction before writing `.gitignore` entries. Fixed with `core.no_scm = true` in the git-ignored `.dvc/config.local`; the root `.gitignore` already covers every DVC output. `dvc.lock` must now be staged by hand.
+- `image_stats.workers` and `preprocess.workers` lowered from 8 to 4 after the run was stopped for low memory.
+
+**Results (test, intended-use cohort, 3,816 images, 1,632 patients)**
+- Selected ResNet-50 (validation AUROC 0.884 vs DenseNet-121 0.880). Both models peaked at epoch 2–3, then overfitted.
+- Pass: AC-1 sensitivity 0.884 (CI 0.848–0.911), AC-2 specificity 0.744, AC-3 AUROC 0.897, AC-5, AC-8, AC-9 (pointing game 0.615, chance 0.138).
+- Fail: **AC-4** (view=PA sensitivity 0.634 vs AP 0.962; AUROC within each view ≈ 0.87; view alone gives AUROC 0.709), **AC-6** (ECE 0.115 after temperature scaling: the pos_weight logit shift, as predicted), **AC-7** (noise σ = 0.05: AUROC drop 0.115).
+- Verdict: does not meet primary criteria (AC-4). Snapshot kept in `reports/runs/v1-baseline/`.
+
+## v2 training (2026-12-11)
+
+**Changed** (training only; acceptance criteria, splits and evaluation unchanged)
+- `train.pos_weight: false`, i.e. unweighted BCE (AC-6 Option A).
+- `train.view_balanced_sampling: true`: each training image is drawn with weight P(label) / P(label | view), so both views have the overall positive rate in the training stream (AC-4).
+- `train.noise_aug_max_sigma: 0.05`, `noise_aug_prob: 0.5`: Gaussian-noise augmentation (AC-7).
+- `train.lr`: 1e-4 → 3e-5 (v1 overfitted after epoch 2–3).
+
+**Caveats, stated up front**
+- AC-7 now tests a perturbation of the same type and size the model was trained with. A pass shows robustness to that noise, not general robustness; the report should be read that way.
+- These changes were chosen after seeing v1 test results. The test set has therefore informed model development, and v2 test numbers are slightly optimistic for that reason. A fresh external test set (for example, a different hospital) would be needed for an unbiased final estimate.
+
+**v2 results (test, same cohort): worse than v1 overall.** Snapshot in `reports/runs/v2/`.
+- Selected DenseNet-121 (validation AUROC 0.845 vs ResNet-50 0.833; v1 best was 0.884). The drop was already visible on validation.
+- Now pass: AC-6 (ECE 0.024), AC-7 (noise AUROC drop 0.021; see caveat above). Still pass: AC-2, AC-3 (0.867), AC-8.
+- Now fail: AC-1 (sensitivity 0.846, CI 0.803–0.879), AC-5 (PA AUROC gap −0.059), AC-9 (pointing game 0.419; Grad-CAM mass in the border band doubled, 0.17 → 0.35). Still fail: AC-4 (PA sensitivity 0.649 vs AP 0.907).
+- Within-view AUROC fell (PA 0.871 → 0.808, AP 0.863 → 0.847), so the model lost real discriminative ability, not only the view shortcut. View-balanced sampling barely narrowed the PA/AP sensitivity gap.
+- Four changes went in together, so their effects cannot be separated. Most likely cause of the drop: view-balanced sampling down-weights AP positives (weight ≈ 0.58), which are two-thirds of the positives, and the lower learning rate. Next iterations should change one thing at a time and be compared on validation, not test.
+
+## v3 training (2026-12-11)
+
+**Changed from v1:** only `pos_weight: false` and Gaussian-noise augmentation (σ ≤ 0.05, p = 0.5), the two v2 changes that worked. Learning rate back to 1e-4; view-balanced sampling off (kept as an option in `params.yaml`). Judged first on validation AUROC against v1 (0.884).
+
+**v3 results (test, same cohort): best of the three runs.** Snapshot in `reports/runs/v3/`.
+- Selected ResNet-50 (validation AUROC 0.881, v1 0.884; DenseNet-121 0.878).
+- Pass: AC-1 sensitivity 0.880 (CI 0.843–0.909), AC-2 specificity 0.724, AC-3 AUROC 0.900, AC-5, AC-6 (ECE 0.022), AC-7, AC-8, AC-9 (pointing game 0.628; border CAM mass 0.18, as in v1).
+- Fail: **AC-4 only** (view=PA sensitivity 0.644 vs AP 0.954). Within-view AUROC is equal (PA 0.870, AP 0.871): the model ranks PA cases as well as AP cases, but one threshold sits in the wrong place for PA. Training changes have not moved this in three runs.
+- Not caught by AC-7 as written: under noise σ = 0.05 the AUROC holds (0.882) but specificity falls from 0.724 to 0.560, below the AC-2 level, because noise shifts scores upward. The ranking is robust; the operating point is not.
+- Verdict: does not meet primary criteria (AC-4).
+
+## Deviation D-1: per-view thresholds (2026-12-11)
+
+**Built:** `eval.threshold_mode` (`global` | `per_view`) and `cxr_eval.eval.operating_point`. Thresholds are frozen per view on validation; every stage applies the same per-row rule; the original single-threshold rule is always evaluated alongside and shown in `REPORT.md`, `MODEL_CARD.md` and `acceptance.json`, as the change rule requires. Recorded as D-1 in `ACCEPTANCE_CRITERIA.md` §9. 58 tests pass (2 new).
+
+**Results (v3 model, same test predictions):** snapshot in `reports/runs/v3-d1/`.
+- Thresholds: PA ≥ 0.050, AP ≥ 0.404 (single: 0.179).
+- **AC-4 now passes** (PA sensitivity 0.844, AP 0.816; worst gap −0.029). **AC-1 now fails**: sensitivity 0.822 (CI 0.780–0.860). Everything else passes. Verdict under D-1 and under the original rule: does not meet primary criteria (failing AC-1 and AC-4 respectively).
+- The trade-off is real, not a threshold artefact. The single threshold reached 0.88 sensitivity by letting AP specificity fall to 0.43; held at 0.70 specificity in each view, the model's within-view ranking gives about 0.80–0.85 sensitivity. On validation, sensitivity ≥ 0.85 in both views needs overall specificity 0.663, against the 0.65 limit: too narrow a margin to pass reliably, and tuning a second deviation after seeing test results would be moving the goalposts.
+- Under noise σ = 0.05, D-1 specificity falls to 0.425 (clean 0.720). AC-7 passes as written; the operating point is not robust to noise.
+- Averaging DenseNet-121 and ResNet-50 adds only about 0.005 validation AUROC within each view.
+
+**Conclusion:** the v3 model's within-view discrimination (validation AUROC ≈ 0.85 PA, 0.82 AP; test ≈ 0.87) is not enough to meet AC-1 and AC-4 at the locked 0.70 specificity. Meeting both needs a better model, not a different threshold.
+
+## Documentation update (2026-12-11)
+
+- README: real results and verdict, the `core.no_scm` setup step for the data junction, measured timings, memory note, new training and threshold options, 58 tests.
+- `ACCEPTANCE_CRITERIA.md`: D-1 in the header and at §4; implementation note at §3 (the pipeline stops instead of falling back). No acceptance threshold changed.
+- `DATA_RISK_ASSESSMENT.md`: DR-1 (`pos_weight` dropped) and DR-2 (view-confounding outcome).
+- `ANNOTATION_QUALITY.md`: status of the real-data run.
+- Report generator: the limitations no longer say "criteria were not changed after results" when D-1 is active; robustness lines show specificity; a large specificity drop under a perturbation is listed as a limitation.
+- Notebook: original-rule verdicts, frozen thresholds, and a comparison of the saved runs.
