@@ -1,0 +1,9 @@
+subgroup,n,n_pos,n_neg,evaluable
+sex=F,1647,340,1307,True
+sex=M,2169,521,1648,True
+age_band=18-39,1063,252,811,True
+age_band=40-59,1779,397,1382,True
+age_band=60-79,920,203,717,True
+age_band=80-100,54,9,45,False
+view=PA,2145,205,1940,True
+view=AP,1671,656,1015,True

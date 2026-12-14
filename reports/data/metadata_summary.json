@@ -1,0 +1,19 @@
+{
+  "age_missing": 0,
+  "images": 26684,
+  "negatives": 20672,
+  "positives": 6012,
+  "rsna_class_counts": {
+    "Lung Opacity": 6012,
+    "No Lung Opacity / Not Normal": 11821,
+    "Normal": 8851
+  },
+  "sex_counts": {
+    "F": 11518,
+    "M": 15166
+  },
+  "view_counts": {
+    "AP": 12173,
+    "PA": 14511
+  }
+}
