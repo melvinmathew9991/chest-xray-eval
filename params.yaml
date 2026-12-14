@@ -18,7 +18,7 @@ paths:
   reports_dir: reports/data
 
 image_stats:
-  workers: 8                         # parallel DICOM decoders; capped at the CPU count
+  workers: 4                         # parallel DICOM decoders; capped at the CPU count (8 ran out of RAM on 24 GB)
 
 split:
   train: 0.70
@@ -50,7 +50,7 @@ annotation:
 
 preprocess:
   cache_size: 256       # decoded once, stored as uint8 (~1.7 GB for 26,684 images)
-  workers: 8
+  workers: 4
 
 train:
   archs: [densenet121, resnet50]   # densenet121 = primary, resnet50 = comparison
