@@ -1,0 +1,9 @@
+# Conda environment for the (unused) Azure ML job. Mirrors requirements.txt.
+name: cxr-eval
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -r ../../requirements.txt
+      - azureml-mlflow

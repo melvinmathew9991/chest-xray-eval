@@ -62,3 +62,44 @@
 
 **Results on real data**
 - None yet. Waiting for the owner's run.
+
+## Sprint 5: Training and tuning (2026-12-08)
+
+**Built**
+- `preprocess` stage: decodes every DICOM once into a 256 px uint8 memory-mapped cache, so training never re-decodes 1024 px JPEG DICOMs.
+- `CXRDataset`: augmentation limited to crop/scale, ±7° rotation, small shift and brightness/contrast jitter. No horizontal flip, because it would move the heart to the wrong side. Perturbations for the robustness tests are applied on [0, 1] intensities before normalisation, with seeded noise.
+- DenseNet-121 (primary) and ResNet-50 (comparison), ImageNet-pretrained, one-logit head.
+- Training loop: fixed seeds and deterministic algorithms, mixed precision on CUDA, BCE with `pos_weight`, AdamW, cosine schedule, early stopping on validation AUROC for the intended-use cohort, MLflow logging, and a history JSON per model.
+- `select_and_freeze` stage: model chosen by validation AUROC; temperature fitted on validation; threshold frozen at specificity 0.70 on validation (smallest threshold with specificity ≥ 0.70).
+
+**Owner decision applied:** MLflow locally; Azure ML job definition kept in `configs/azureml/` but not used.
+
+## Sprint 6: Bench tests (2026-12-08)
+
+**Built**
+- `predict_test`: scores the test split once per model (clean, noise σ = 0.05, contrast × 0.8 and × 1.2), and only after the operating point file exists.
+- `evaluate`: AUROC, sensitivity and specificity with 2,000-resample patient bootstrap CIs; subgroups by sex, age band and view, with evaluability rules and AC-4/AC-5 gaps; ECE (raw and temperature-scaled), Brier score and reliability table; robustness drops; false-positive rate by negative class; metadata-only baseline on test; secondary model AUROC. Figures: ROC with the operating point, reliability diagram, subgroup sensitivity with CIs.
+- `gradcam_check`: Grad-CAM on test true positives; pointing game against radiologist boxes, with the random-point chance rate shown alongside; share of attention in the outer image border (where markers and text sit); a random review sample written to `reports/private/`.
+
+**Deviations**
+- Added the random-point chance rate and the border-attention share. Neither was in the plan; both make the Grad-CAM numbers interpretable.
+
+## Sprint 7: Failure modes and report (2026-12-08)
+
+**Built**
+- `failure_modes`: pre-declared candidate-cause tags (small opacity, single box, NIH label disagreement, PA view, age 80+, low contrast), compared between false negatives and true positives; a private review sheet of the most confident misses.
+- `report`: verdicts for AC-1…AC-9 (a missing input is always "not evaluated", never "pass"); `REPORT.md` (about 2 pages) and `MODEL_CARD.md` rendered only from stage outputs.
+- `scripts/verify_report.py`: re-renders and compares, and checks that `params.yaml` thresholds equal the locked criteria document. A deliberate edit to one number was caught.
+
+## Sprint 8: Tests and CI (2026-12-08)
+
+**Built**
+- 51 tests covering: split leakage and duplicate grouping, preprocessing (scaling, MONOCHROME1 inversion), dataset determinism and augmentation, perturbations, forward pass for both models, Grad-CAM shapes and geometry, threshold rule (including ties), temperature recovery, ECE, weighted AUROC, cluster bootstrap, acceptance verdict logic, criteria lock, and an end-to-end synthetic run whose report must verify.
+- `scripts/smoke_test.py`: the whole pipeline on synthetic data in about 30 s on CPU.
+- `.github/workflows/ci.yml`: CPU PyTorch, lint, tests and smoke run on every push and pull request; uploads the smoke report.
+
+**Checks run here**
+- `ruff` clean; 51 tests pass; smoke run verifies; full `dvc repro` of all 15 stages on synthetic data in a clean copy, followed by `verify_report.py` (all OK) and `dvc status` (up to date).
+
+**Results on real data**
+- None in this repository yet. They are produced by running §2–3 of the README on the owner's laptop.
