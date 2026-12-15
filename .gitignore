@@ -1,0 +1,30 @@
+# Data and models — never committed (tracked by DVC instead)
+data/raw/
+data/interim/
+data/processed/
+*.dcm
+*.parquet
+*.pt
+*.pth
+*.ckpt
+models/
+mlruns/
+
+# Secrets
+.env
+kaggle.json
+config.json
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
