@@ -66,7 +66,8 @@ def make_synthetic(root: Path, n_patients: int = 120, seed: int = 0, size: int =
             _write_dicom(rsna / "stage_2_train_images" / f"{rsna_id}.dcm", sex, age, view, pixels)
             if positive:
                 for _ in range(int(rng.integers(1, 3))):
-                    label_rows.append([rsna_id, 100.0, 200.0, 150.0, 300.0, 1])
+                    # box in original-pixel coordinates, inside the image (like RSNA's 1024 px boxes)
+                    label_rows.append([rsna_id, 0.2 * size, 0.3 * size, 0.3 * size, 0.4 * size, 1])
                 class_rows.append([rsna_id, "Lung Opacity"])
             else:
                 label_rows.append([rsna_id, None, None, None, None, 0])
