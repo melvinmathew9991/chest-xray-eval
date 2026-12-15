@@ -12,7 +12,7 @@ from cxr_eval.data.cohorts import add_cohort_columns, age_band, evaluability
 from cxr_eval.data.nih_mapping import MappingError, detect_columns, load_mapping
 from cxr_eval.data.rsna import parse_age
 from cxr_eval.data.split import LeakageError, assert_no_patient_leakage, assign_splits
-from cxr_eval.stages import build_nih_map, extract_metadata, make_splits
+from cxr_eval.stages import build_nih_map, extract_metadata, image_stats, make_splits
 
 
 @pytest.mark.parametrize("raw,years", [("51", 51), ("051Y", 51), ("6M", 0.5), ("", np.nan), ("abc", np.nan)])
@@ -77,6 +77,7 @@ def test_cohort_flags(params):
 
 def test_full_data_stages_on_synthetic(synthetic_root, params):
     extract_metadata.run(params, synthetic_root, show_progress=False)
+    image_stats.run(params, synthetic_root, show_progress=False)
     report = build_nih_map.run(params, synthetic_root)
     assert report["status"] == "ok" and report["data_entry_checked"]
     summary = make_splits.run(params, synthetic_root)
@@ -101,7 +102,9 @@ def test_missing_mapping_falls_back_when_allowed(synthetic_root, params, tmp_pat
     params["paths"]["splits"] = "data/processed/splits_fallback.parquet"
     params["paths"]["reports_dir"] = "reports/data_fallback"
     params["split"]["allow_fallback"] = True
+    params["paths"]["image_stats"] = "data/interim/image_stats_fallback.parquet"
     extract_metadata.run(params, synthetic_root, show_progress=False)
+    image_stats.run(params, synthetic_root, show_progress=False)
     assert build_nih_map.run(params, synthetic_root)["status"] == "unavailable_fallback"
     summary = make_splits.run(params, synthetic_root)
     assert summary["group_key_used"] == "rsna_patient_id" and summary["fallback_used"] is True

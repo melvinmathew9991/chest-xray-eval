@@ -29,6 +29,33 @@ def assign_splits(frame: pd.DataFrame, group_col: str, fractions: dict, seed: in
     return split
 
 
+def merge_duplicate_groups(frame: pd.DataFrame, group_col: str, hash_col: str) -> pd.Series:
+    """Union patients that share an identical image, so duplicates always land in one split.
+
+    Returns a component ID per row. Rows without a hash keep their own group.
+    """
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: str, b: str) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[max(ra, rb)] = min(ra, rb)
+
+    groups = "g:" + frame[group_col].astype(str)
+    for group, digest in zip(groups, frame[hash_col], strict=True):
+        find(group)
+        if isinstance(digest, str):
+            union(group, "h:" + digest)
+    return groups.map(find)
+
+
 def assert_no_patient_leakage(frame: pd.DataFrame, group_col: str, split_col: str = "split") -> None:
     per_patient = frame.groupby(group_col)[split_col].nunique()
     leaked = per_patient[per_patient > 1]

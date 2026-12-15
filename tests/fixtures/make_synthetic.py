@@ -17,7 +17,7 @@ from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, generate_uid
 
 
-def _write_dicom(path: Path, sex: str, age: str, view: str, rng: np.random.Generator, size: int) -> None:
+def _write_dicom(path: Path, sex: str, age: str, view: str, pixels: np.ndarray) -> None:
     meta = FileMetaDataset()
     meta.MediaStorageSOPClassUID = SecondaryCaptureImageStorage
     meta.MediaStorageSOPInstanceUID = generate_uid()
@@ -26,18 +26,21 @@ def _write_dicom(path: Path, sex: str, age: str, view: str, rng: np.random.Gener
     ds.file_meta = meta
     ds.SOPClassUID = SecondaryCaptureImageStorage
     ds.SOPInstanceUID = meta.MediaStorageSOPInstanceUID
-    ds.PatientSex, ds.PatientAge, ds.ViewPosition = sex, age, view
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="Invalid value for VR AS")  # mimic RSNA's "51" ages
+        ds.PatientSex, ds.PatientAge, ds.ViewPosition = sex, age, view
     ds.Modality = "CR"
-    ds.Rows = ds.Columns = size
+    ds.Rows, ds.Columns = pixels.shape
     ds.SamplesPerPixel, ds.PhotometricInterpretation = 1, "MONOCHROME2"
     ds.BitsAllocated, ds.BitsStored, ds.HighBit, ds.PixelRepresentation = 8, 8, 7, 0
-    ds.PixelData = rng.integers(0, 256, (size, size), dtype=np.uint8).tobytes()
+    ds.PixelData = pixels.tobytes()
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", message="Invalid value for VR AS")  # mimic RSNA's "51" ages
         ds.save_as(path, enforce_file_format=True)
 
 
-def make_synthetic(root: Path, n_patients: int = 120, seed: int = 0, size: int = 32) -> dict:
+def make_synthetic(root: Path, n_patients: int = 120, seed: int = 0, size: int = 32,
+                   n_duplicates: int = 3) -> dict:
     """Write root/rsna/... and root/nih/...; return a dict of counts."""
     rng = np.random.default_rng(seed)
     rsna, nih = root / "rsna", root / "nih"
@@ -46,6 +49,7 @@ def make_synthetic(root: Path, n_patients: int = 120, seed: int = 0, size: int =
 
     label_rows, class_rows, mapping, entry = [], [], [], []
     n_images = 0
+    pixel_bank: list[tuple[int, np.ndarray]] = []  # (patient, pixels) for planting duplicates
     for p in range(n_patients):
         patient_id = 10_000_000 + p
         sex = rng.choice(["M", "F"])
@@ -54,8 +58,12 @@ def make_synthetic(root: Path, n_patients: int = 120, seed: int = 0, size: int =
             nih_image = f"{patient_id:08d}_{follow_up:03d}.png"
             age = "150" if rng.random() < 0.02 else str(int(rng.integers(5, 95)))  # include outliers
             view = str(rng.choice(["PA", "AP"]))
-            positive = rng.random() < 0.3
-            _write_dicom(rsna / "stage_2_train_images" / f"{rsna_id}.dcm", sex, age, view, rng, size)
+            positive = rng.random() < (0.45 if view == "AP" else 0.15)  # AP-enriched, like the real data
+            pixels = rng.integers(0, 256, (size, size), dtype=np.uint8)
+            if p >= n_patients - n_duplicates and pixel_bank:  # last patients reuse another's image
+                pixels = pixel_bank[0][1]
+            pixel_bank.append((p, pixels))
+            _write_dicom(rsna / "stage_2_train_images" / f"{rsna_id}.dcm", sex, age, view, pixels)
             if positive:
                 for _ in range(int(rng.integers(1, 3))):
                     label_rows.append([rsna_id, 100.0, 200.0, 150.0, 300.0, 1])

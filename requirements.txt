@@ -1,10 +1,14 @@
-# Data stage (Sprint 2). Training/evaluation packages are added in later sprints.
+# Data stages (Sprints 2-3). Training/evaluation packages are added in later sprints.
 numpy>=1.26
 pandas>=2.2
 pyarrow>=15
 pydicom>=2.4
+pillow>=10            # decodes JPEG-compressed DICOM pixel data
+pylibjpeg[libjpeg]>=2  # fallback JPEG decoder for pydicom
 pyyaml>=6
 scikit-learn>=1.4
+scipy>=1.11
+matplotlib>=3.8
 tqdm>=4.66
 dvc>=3.50
 kaggle>=1.6

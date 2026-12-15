@@ -8,8 +8,12 @@ paths:
   nih_data_entry: data/raw/nih/Data_Entry_2017.csv
   metadata: data/interim/metadata.parquet
   nih_map: data/interim/nih_map.parquet
+  image_stats: data/interim/image_stats.parquet
   splits: data/processed/splits.parquet
   reports_dir: reports/data
+
+image_stats:
+  workers: 8                         # parallel DICOM decoders; capped at the CPU count
 
 split:
   train: 0.70
