@@ -1,0 +1,69 @@
+"""Stage: choose the model by validation AUROC, then freeze temperature and operating threshold on validation.
+
+Writes reports/frozen/operating_point.json. After this file exists nothing is tuned again;
+the test set is scored exactly once with these values (ACCEPTANCE_CRITERIA.md sections 4-5).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from cxr_eval.config import cli_args, load_params, resolve
+from cxr_eval.eval import metrics as m
+from cxr_eval.stages.common import write_json
+from cxr_eval.stages.train_model import paths_for
+
+
+def run(params: dict, root: str | Path = ".") -> dict:
+    cols = ["patientId", "split", "label", "in_intended_use"]
+    splits = pd.read_parquet(resolve(params, "splits", root), columns=cols)
+    val = splits[(splits["split"] == "val") & splits["in_intended_use"]]
+    candidates = {}
+    for arch in params["train"]["archs"]:
+        preds = pd.read_parquet(paths_for(params, arch, root)["val_pred"])
+        frame = val.merge(preds, on="patientId", validate="one_to_one")
+        candidates[arch] = {"val_auroc": m.auroc(frame["label"], frame["logit"]), "frame": frame}
+
+    ranked = sorted(candidates, key=lambda a: (-np.nan_to_num(candidates[a]["val_auroc"], nan=-1),
+                                              params["train"]["archs"].index(a)))
+    selected = ranked[0]
+    frame = candidates[selected]["frame"]
+    y, logits = frame["label"].to_numpy(), frame["logit"].to_numpy()
+
+    temperature = m.fit_temperature(logits, y)
+    prob = m.sigmoid(logits / temperature)
+    threshold = m.threshold_for_specificity(y, prob, params["eval"]["target_specificity"])
+    pred = (prob >= threshold).astype(int)
+
+    result = {
+        "rule": "model with highest validation AUROC (intended-use cohort); ties -> order in train.archs",
+        "candidates_val_auroc": {a: round(float(c["val_auroc"]), 4) for a, c in candidates.items()},
+        "selected_arch": selected,
+        "secondary_archs": ranked[1:],
+        "temperature": round(temperature, 6),
+        "temperature_at_search_bound": bool(temperature < 0.051 or temperature > 19.9),
+        "target_specificity": params["eval"]["target_specificity"],
+        "threshold_probability": float(threshold),
+        "val_n": len(frame),
+        "val_positives": int(y.sum()),
+        "val_specificity_at_threshold": round(m.specificity(y, pred), 4),
+        "val_sensitivity_at_threshold": round(m.sensitivity(y, pred), 4),
+        "val_ece_raw": round(m.expected_calibration_error(y, m.sigmoid(logits), params["eval"]["ece_bins"]), 4),
+        "val_ece_temperature_scaled": round(m.expected_calibration_error(y, prob, params["eval"]["ece_bins"]), 4),
+    }
+    write_json(result, Path(root) / "reports" / "frozen" / "operating_point.json")
+    return result
+
+
+def main() -> None:
+    args = cli_args(__doc__)
+    r = run(load_params(args.params), args.root)
+    print(f"selected {r['selected_arch']}; threshold {r['threshold_probability']:.4f} "
+          f"(val spec {r['val_specificity_at_threshold']}, sens {r['val_sensitivity_at_threshold']})")
+
+
+if __name__ == "__main__":
+    main()

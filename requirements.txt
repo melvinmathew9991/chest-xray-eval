@@ -13,6 +13,12 @@ tqdm>=4.66
 dvc>=3.50
 kaggle>=1.6
 
+# Training and evaluation (Sprints 5-7). On Windows with an NVIDIA GPU install torch first
+# from https://pytorch.org (CUDA build), then the rest of this file.
+torch>=2.3
+torchvision>=0.18
+mlflow>=2.14
+
 # Dev
 pytest>=8
 ruff>=0.5
