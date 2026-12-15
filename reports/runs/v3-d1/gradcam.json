@@ -1,0 +1,23 @@
+{
+  "border_band_fraction_of_side": 0.125,
+  "border_cam_mass_mean": 0.1705,
+  "empty_cams": 3,
+  "original_rule": {
+    "pointing_game_chance_rate": 0.1382,
+    "pointing_game_hit_rate": 0.628,
+    "true_positives_with_boxes": 758
+  },
+  "pointing_game_chance_rate": 0.139,
+  "pointing_game_hit_rate": 0.6455,
+  "review_categories": [
+    "lungs",
+    "markers_or_text",
+    "tubes_or_lines",
+    "outside_thorax",
+    "other"
+  ],
+  "review_sample_size": 50,
+  "review_sheet": "reports/private/gradcam_review.csv (fill the 'category' column, then rerun `report`)",
+  "selected_arch": "resnet50",
+  "true_positives_with_boxes": 708
+}

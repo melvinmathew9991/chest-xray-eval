@@ -12,6 +12,7 @@ from cxr_eval import viz
 from cxr_eval.config import cli_args, load_params, resolve
 from cxr_eval.eval import bench
 from cxr_eval.eval import metrics as m
+from cxr_eval.eval.operating_point import ORIGINAL, row_thresholds, uses_deviation
 from cxr_eval.stages.common import write_json
 from cxr_eval.stages.predict_test import conditions
 from cxr_eval.stages.train_model import paths_for
@@ -87,8 +88,9 @@ def run(params: dict, root: str | Path = ".") -> dict:
     root = Path(root)
     op = json.loads((root / "reports" / "frozen" / "operating_point.json").read_text())
     cfg, crit = params["eval"], params["eval"]["criteria"]
-    arch, temp, thr = op["selected_arch"], op["temperature"], op["threshold_probability"]
+    arch, temp = op["selected_arch"], op["temperature"]
     frame = load_test_frame(params, arch, root)
+    thr = row_thresholds(frame, op)
     seed, n_boot = params["seed"], cfg["n_boot"]
 
     overall = bench.headline(frame, "logit_clean", temp, thr, n_boot, seed, cfg["ece_bins"])
@@ -97,6 +99,20 @@ def run(params: dict, root: str | Path = ".") -> dict:
     conds = list(conditions(params))
     robust = bench.robustness(frame, conds, temp, thr, crit["robust_sensitivity_drop_max"],
                               crit["robust_auroc_drop_max"])
+
+    original = None
+    if uses_deviation(op):  # the change rule requires the original single-threshold criteria to be reported too
+        thr0 = row_thresholds(frame, op, ORIGINAL)
+        overall0 = bench.headline(frame, "logit_clean", temp, thr0, n_boot, seed, cfg["ece_bins"])
+        original = {
+            "rule": "single global threshold (original section 4)",
+            "threshold_probability": op["threshold_probability"],
+            "overall": overall0,
+            "subgroups": bench.subgroups(frame, "logit_clean", temp, thr0, params["cohorts"], overall0,
+                                         crit["subgroup_max_gap"], n_boot, seed),
+            "robustness": bench.robustness(frame, conds, temp, thr0, crit["robust_sensitivity_drop_max"],
+                                           crit["robust_auroc_drop_max"]),
+        }
 
     secondary = {}
     for other in op["secondary_archs"]:
@@ -108,7 +124,8 @@ def run(params: dict, root: str | Path = ".") -> dict:
 
     splits = pd.read_parquet(resolve(params, "splits", root))
     result = {
-        "selected_arch": arch, "temperature": temp, "threshold_probability": thr,
+        "selected_arch": arch, "temperature": temp, "threshold_mode": op.get("threshold_mode", "global"),
+        "threshold_probability": op["threshold_probability"], "threshold_by_view": op.get("threshold_by_view"),
         "cohort": "test split, intended-use (age 18-100, PA/AP)",
         "overall": overall,
         "subgroups": groups,
@@ -118,6 +135,8 @@ def run(params: dict, root: str | Path = ".") -> dict:
         "metadata_only_baseline_test": bench.metadata_baseline_auroc(splits, params["cohorts"]["views"], "test"),
         "secondary_models": secondary,
     }
+    if original is not None:
+        result["original_rule"] = original
 
     out = root / "reports" / "eval"
     write_json(result, out / "evaluation.json")

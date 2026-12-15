@@ -1,0 +1,4 @@
+split,n,disagreement_rate,cohen_kappa
+test,4002,0.3808,0.2261
+train,18683,0.4011,0.1994
+val,3999,0.4079,0.1906

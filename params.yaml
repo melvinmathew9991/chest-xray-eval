@@ -18,7 +18,7 @@ paths:
   reports_dir: reports/data
 
 image_stats:
-  workers: 8                         # parallel DICOM decoders; capped at the CPU count
+  workers: 4                         # parallel DICOM decoders; capped at the CPU count (8 ran out of RAM on 24 GB)
 
 split:
   train: 0.70
@@ -50,7 +50,7 @@ annotation:
 
 preprocess:
   cache_size: 256       # decoded once, stored as uint8 (~1.7 GB for 26,684 images)
-  workers: 8
+  workers: 4
 
 train:
   archs: [densenet121, resnet50]   # densenet121 = primary, resnet50 = comparison
@@ -58,7 +58,12 @@ train:
   image_size: 224
   epochs: 15
   batch_size: 32
-  lr: 1.0e-4
+  lr: 1.0e-4                        # v3: back to v1's value (v2 tried 3e-5 with view sampling: worse)
+  # Changes after the v1 audit; see docs/SPRINT_LOG.md ("v2 training", "v3 training"):
+  pos_weight: false                 # v1 used neg/pos (~3.5): logit shift that temperature cannot undo (AC-6)
+  view_balanced_sampling: false     # v2 tried it: barely narrowed the PA gap and lowered within-view AUROC
+  noise_aug_max_sigma: 0.05         # Gaussian noise, sigma ~ U(0, max), on noise_aug_prob of training images (AC-7)
+  noise_aug_prob: 0.5
   weight_decay: 1.0e-4
   early_stopping_patience: 3        # epochs without validation-AUROC improvement
   num_workers: 4
@@ -71,6 +76,10 @@ train:
 
 eval:
   target_specificity: 0.70
+  # Decision rule. "global" = one threshold (original, locked section 4). "per_view" = one threshold per view,
+  # each at target_specificity on validation (deviation D-1, docs/ACCEPTANCE_CRITERIA.md section 9).
+  # The original rule is always reported as well.
+  threshold_mode: per_view
   n_boot: 2000
   ece_bins: 15
   noise_sigma: 0.05

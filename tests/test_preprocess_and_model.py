@@ -9,7 +9,14 @@ from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import ExplicitVRLittleEndian, SecondaryCaptureImageStorage, generate_uid
 
 from cxr_eval.data.preprocess import build_cache, load_dicom_unit, to_cache
-from cxr_eval.eval.gradcam import GradCAM, border_mass, box_area_fraction, peak_in_original, point_in_boxes
+from cxr_eval.eval.gradcam import (
+    GradCAM,
+    border_mass,
+    box_area_fraction,
+    peak_in_original,
+    point_in_boxes,
+    summarise_border_mass,
+)
 from cxr_eval.model.dataset import CXRDataset, add_gaussian_noise, augment, scale_contrast
 from cxr_eval.model.nets import build_model, gradcam_layer
 
@@ -67,6 +74,49 @@ def test_dataset_output_and_determinism(tmp_path):
     assert not torch.equal(first, train[0][0])  # augmentation changes per epoch
 
 
+def test_train_loader_workers_see_new_epoch(tmp_path):
+    """Regression: persistent DataLoader workers keep a stale dataset copy, freezing augmentation at epoch 0."""
+    from cxr_eval.model.train import make_loader
+
+    np.save(tmp_path / "c.npy", np.random.default_rng(0).integers(0, 255, (2, 40, 40), dtype=np.uint8))
+    ds = CXRDataset(tmp_path / "c.npy", [0, 1], [0, 1], 32, train=True)
+    loader = make_loader(ds, batch_size=2, shuffle=False, num_workers=1, seed=0, persistent=False)
+    batches = []
+    for epoch in range(2):
+        ds.set_epoch(epoch)
+        batches.append(next(iter(loader))[0])
+    assert not torch.equal(batches[0], batches[1])
+
+
+def test_view_balance_weights_remove_view_label_association():
+    import pandas as pd
+
+    from cxr_eval.model.train import view_balance_weights
+
+    # AP: 6 of 10 positive; PA: 1 of 10 positive; two rows without a view (one of each class).
+    views = pd.Series(["AP"] * 10 + ["PA"] * 10 + [None, None])
+    labels = pd.Series([1] * 6 + [0] * 4 + [1] + [0] * 9 + [1, 0])
+    w = view_balance_weights(views, labels)
+    prevalence = labels.mean()
+    for view in ("AP", "PA"):
+        m = (views == view).to_numpy()
+        assert np.average(labels[m], weights=w[m]) == pytest.approx(prevalence)  # same positive rate per view
+        assert w[m].sum() == pytest.approx(m.sum())  # each view keeps its share of draws
+    assert np.average(labels, weights=w) == pytest.approx(prevalence)  # overall prevalence unchanged
+    assert np.isfinite(w).all() and (w > 0).all()
+
+
+def test_noise_augmentation_is_seeded_and_optional():
+    x = torch.full((1, 32, 32), 0.5)
+    clean = augment(x, 24, np.random.default_rng(3))
+    noisy_a = augment(x, 24, np.random.default_rng(3), noise_sigma_max=0.05, noise_prob=1.0)
+    noisy_b = augment(x, 24, np.random.default_rng(3), noise_sigma_max=0.05, noise_prob=1.0)
+    assert torch.equal(noisy_a, noisy_b)  # deterministic for a given rng
+    assert not torch.equal(clean, noisy_a)
+    assert 0 <= noisy_a.min() and noisy_a.max() <= 1
+    assert torch.equal(clean, augment(x, 24, np.random.default_rng(3), noise_sigma_max=0.05, noise_prob=0.0))
+
+
 def test_perturbations_stay_in_range():
     x = torch.rand(1, 32, 32)
     assert 0 <= add_gaussian_noise(x, 0.5, torch.Generator().manual_seed(0)).min()
@@ -108,3 +158,14 @@ def test_pointing_game_geometry():
     border = np.zeros((16, 16))
     border[0, :] = 1
     assert border_mass(border) == pytest.approx(1.0)
+
+
+def test_empty_cams_never_produce_nan_summary():
+    # An all-zero CAM (ReLU removed every activation) has no border share.
+    assert np.isnan(border_mass(np.zeros((16, 16))))
+    full = np.zeros((16, 16))
+    full[0, :] = 1
+    mean, empty = summarise_border_mass([border_mass(full), border_mass(np.zeros((16, 16)))])
+    assert mean == pytest.approx(1.0) and empty == 1
+    assert summarise_border_mass([border_mass(np.zeros((16, 16)))] * 3) == (None, 3)  # was NaN before the fix
+    assert summarise_border_mass([]) == (None, 0)

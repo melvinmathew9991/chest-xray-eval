@@ -1,0 +1,63 @@
+{
+  "arch": "resnet50",
+  "device": "cuda",
+  "amp": true,
+  "best_epoch": 3,
+  "best_val_auroc_intended_use": 0.8836,
+  "epochs_run": 7,
+  "pos_weight": 3.442,
+  "tracking": "mlflow",
+  "mlflow_run_id": "cb04781608194561a04c62b851f74bbb",
+  "torch_version": "2.6.0+cu124",
+  "history": [
+    {
+      "epoch": 0,
+      "train_loss": 0.76181784136127,
+      "val_auroc": 0.8754013122377673,
+      "lr": 9.890738003669029e-05,
+      "seconds": 111.1
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.6833870931195669,
+      "val_auroc": 0.8745853268240393,
+      "lr": 9.567727288213005e-05,
+      "seconds": 93.5
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.6438695319853904,
+      "val_auroc": 0.8753221147925336,
+      "lr": 9.045084971874738e-05,
+      "seconds": 95.6
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.6016663352503789,
+      "val_auroc": 0.8836151910381798,
+      "lr": 8.345653031794292e-05,
+      "seconds": 96.6
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.5490301307050522,
+      "val_auroc": 0.8769660911006858,
+      "lr": 7.500000000000001e-05,
+      "seconds": 96.5
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.49100296293675294,
+      "val_auroc": 0.8685277872659802,
+      "lr": 6.545084971874738e-05,
+      "seconds": 96.5
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.40999123496206086,
+      "val_auroc": 0.864890901162363,
+      "lr": 5.522642316338269e-05,
+      "seconds": 96.6
+    }
+  ]
+}

@@ -11,16 +11,21 @@ from cxr_eval.eval import metrics as m
 from cxr_eval.stats.bootstrap import cluster_bootstrap
 
 
+def _rows(threshold, n: int) -> np.ndarray:
+    """A single threshold or one per row -> array of length n."""
+    return np.broadcast_to(np.asarray(threshold, dtype=np.float64), (n,))
+
+
 def _ci(stat, groups, n_boot, seed) -> dict:
     return cluster_bootstrap(stat, groups, n_boot=n_boot, seed=seed).as_dict()
 
 
-def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold: float, n_boot: int, seed: int,
+def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold, n_boot: int, seed: int,
              ece_bins: int) -> dict:
     y = frame["label"].to_numpy()
     logit = frame[logit_col].to_numpy()
     prob = m.sigmoid(logit / temperature)
-    pred = (prob >= threshold).astype(int)
+    pred = (prob >= _rows(threshold, len(frame))).astype(int)
     g = frame["group_id"].to_numpy()
     return {
         "n": len(frame), "positives": int(y.sum()), "negatives": int((y == 0).sum()),
@@ -36,9 +41,10 @@ def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold:
     }
 
 
-def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold: float, cohort_cfg: dict,
+def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold, cohort_cfg: dict,
               overall: dict, max_gap: float, n_boot: int, seed: int) -> list[dict]:
     rows = []
+    thr = _rows(threshold, len(frame))
     for name, mask in subgroup_masks(frame, cohort_cfg).items():
         sub = frame[mask.to_numpy()]
         y = sub["label"].to_numpy()
@@ -47,7 +53,7 @@ def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold
         row = {"subgroup": name, "n": len(sub), "positives": n_pos, "negatives": n_neg, "evaluable": evaluable}
         if row["evaluable"]:
             prob = m.sigmoid(sub[logit_col].to_numpy() / temperature)
-            pred = (prob >= threshold).astype(int)
+            pred = (prob >= thr[mask.to_numpy()]).astype(int)
             g = sub["group_id"].to_numpy()
             row["sensitivity"] = _ci(lambda w, y=y, pred=pred: m.sensitivity(y, pred, w), g, n_boot, seed)
             row["specificity"] = _ci(lambda w, y=y, pred=pred: m.specificity(y, pred, w), g, n_boot, seed)
@@ -60,9 +66,10 @@ def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold
     return rows
 
 
-def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, threshold: float,
+def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, threshold,
                sens_drop_max: float, auroc_drop_max: float) -> list[dict]:
     y = frame["label"].to_numpy()
+    threshold = _rows(threshold, len(frame))
     clean_prob = m.sigmoid(frame["logit_clean"].to_numpy() / temperature)
     clean_sens = m.sensitivity(y, (clean_prob >= threshold).astype(int))
     clean_auroc = m.auroc(y, clean_prob)
@@ -81,9 +88,10 @@ def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, t
 
 
 def false_positive_by_negative_class(frame: pd.DataFrame, logit_col: str, temperature: float,
-                                     threshold: float) -> list[dict]:
-    neg = frame[frame["label"] == 0]
-    pred = m.sigmoid(neg[logit_col].to_numpy() / temperature) >= threshold
+                                     threshold) -> list[dict]:
+    is_neg = (frame["label"] == 0).to_numpy()
+    neg = frame[is_neg]
+    pred = m.sigmoid(neg[logit_col].to_numpy() / temperature) >= _rows(threshold, len(frame))[is_neg]
     out = []
     for cls in sorted(neg["rsna_class"].unique()):
         mask = (neg["rsna_class"] == cls).to_numpy()

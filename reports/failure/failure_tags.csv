@@ -1,0 +1,7 @@
+tag,description,fn_count,fn_share,tp_share,enrichment_fn_over_tp
+small_opacity,radiologist boxes cover less than the 25th percentile of box area among test positives,75,0.4902,0.1977,2.479
+single_box,only one radiologist box,88,0.5752,0.3785,1.519
+nih_not_pneumonia_like,"NIH text-mined label is not pneumonia-like (label disagreement, Sprint 4)",65,0.4248,0.2387,1.78
+view_pa,"PA view (lower prior of pneumonia than AP, see data risk R8)",32,0.2092,0.2444,0.856
+age_80_plus,patient aged 80-100,4,0.0261,0.0071,3.702
+low_contrast,pixel standard deviation in the lowest 10% of the test cohort,14,0.0915,0.0932,0.982

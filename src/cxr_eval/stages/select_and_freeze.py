@@ -13,12 +13,13 @@ import pandas as pd
 
 from cxr_eval.config import cli_args, load_params, resolve
 from cxr_eval.eval import metrics as m
+from cxr_eval.eval.operating_point import freeze_thresholds, row_thresholds
 from cxr_eval.stages.common import write_json
 from cxr_eval.stages.train_model import paths_for
 
 
 def run(params: dict, root: str | Path = ".") -> dict:
-    cols = ["patientId", "split", "label", "in_intended_use"]
+    cols = ["patientId", "split", "label", "in_intended_use", "view"]
     splits = pd.read_parquet(resolve(params, "splits", root), columns=cols)
     val = splits[(splits["split"] == "val") & splits["in_intended_use"]]
     candidates = {}
@@ -35,8 +36,10 @@ def run(params: dict, root: str | Path = ".") -> dict:
 
     temperature = m.fit_temperature(logits, y)
     prob = m.sigmoid(logits / temperature)
-    threshold = m.threshold_for_specificity(y, prob, params["eval"]["target_specificity"])
-    pred = (prob >= threshold).astype(int)
+    frozen = freeze_thresholds(y, prob, frame["view"].to_numpy(), params["eval"]["target_specificity"],
+                               params["eval"].get("threshold_mode", "global"), params["cohorts"]["views"])
+    pred = (prob >= row_thresholds(frame, frozen)).astype(int)
+    pred_global = (prob >= frozen["threshold_probability"]).astype(int)
 
     result = {
         "rule": "model with highest validation AUROC (intended-use cohort); ties -> order in train.archs",
@@ -46,11 +49,13 @@ def run(params: dict, root: str | Path = ".") -> dict:
         "temperature": round(temperature, 6),
         "temperature_at_search_bound": bool(temperature < 0.051 or temperature > 19.9),
         "target_specificity": params["eval"]["target_specificity"],
-        "threshold_probability": float(threshold),
+        **frozen,
         "val_n": len(frame),
         "val_positives": int(y.sum()),
         "val_specificity_at_threshold": round(m.specificity(y, pred), 4),
         "val_sensitivity_at_threshold": round(m.sensitivity(y, pred), 4),
+        "val_specificity_at_global_threshold": round(m.specificity(y, pred_global), 4),
+        "val_sensitivity_at_global_threshold": round(m.sensitivity(y, pred_global), 4),
         "val_ece_raw": round(m.expected_calibration_error(y, m.sigmoid(logits), params["eval"]["ece_bins"]), 4),
         "val_ece_temperature_scaled": round(m.expected_calibration_error(y, prob, params["eval"]["ece_bins"]), 4),
     }
@@ -62,6 +67,7 @@ def main() -> None:
     args = cli_args(__doc__)
     r = run(load_params(args.params), args.root)
     print(f"selected {r['selected_arch']}; threshold {r['threshold_probability']:.4f} "
+          f"{r.get('threshold_by_view', '')} "
           f"(val spec {r['val_specificity_at_threshold']}, sens {r['val_sensitivity_at_threshold']})")
 
 

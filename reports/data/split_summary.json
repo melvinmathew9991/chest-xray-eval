@@ -1,0 +1,59 @@
+{
+  "all_images": {
+    "test": {
+      "images": 4002,
+      "negatives": 3095,
+      "patients": 1707,
+      "positives": 907,
+      "prevalence": 0.2266
+    },
+    "train": {
+      "images": 18683,
+      "negatives": 14477,
+      "patients": 8033,
+      "positives": 4206,
+      "prevalence": 0.2251
+    },
+    "val": {
+      "images": 3999,
+      "negatives": 3100,
+      "patients": 1712,
+      "positives": 899,
+      "prevalence": 0.2248
+    }
+  },
+  "excluded_from_intended_use": 1281,
+  "fallback_used": false,
+  "group_key_used": "nih_patient_id",
+  "groups_merged_for_duplicate_images": 0,
+  "intended_use_cohort": {
+    "test": {
+      "images": 3816,
+      "negatives": 2955,
+      "patients": 1632,
+      "positives": 861,
+      "prevalence": 0.2256
+    },
+    "train": {
+      "images": 17722,
+      "negatives": 13815,
+      "patients": 7639,
+      "positives": 3907,
+      "prevalence": 0.2205
+    },
+    "val": {
+      "images": 3865,
+      "negatives": 3006,
+      "patients": 1653,
+      "positives": 859,
+      "prevalence": 0.2223
+    }
+  },
+  "leakage_check": "passed",
+  "mapping_coverage": {
+    "images_with_nih_mapping": 26684,
+    "images_without_nih_mapping": 0,
+    "labelled_images": 26684,
+    "unique_nih_patients": 11452
+  }
+}

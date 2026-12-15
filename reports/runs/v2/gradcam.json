@@ -1,0 +1,18 @@
+{
+  "border_band_fraction_of_side": 0.125,
+  "border_cam_mass_mean": 0.3492,
+  "empty_cams": 34,
+  "pointing_game_chance_rate": 0.1401,
+  "pointing_game_hit_rate": 0.419,
+  "review_categories": [
+    "lungs",
+    "markers_or_text",
+    "tubes_or_lines",
+    "outside_thorax",
+    "other"
+  ],
+  "review_sample_size": 50,
+  "review_sheet": "reports/private/gradcam_review.csv (fill the 'category' column, then rerun `report`)",
+  "selected_arch": "densenet121",
+  "true_positives_with_boxes": 728
+}

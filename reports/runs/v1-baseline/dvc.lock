@@ -1,0 +1,729 @@
+schema: '2.0'
+stages:
+  extract_metadata:
+    cmd: python -m cxr_eval.stages.extract_metadata
+    deps:
+    - path: data/raw/rsna/stage_2_detailed_class_info.csv
+      hash: md5
+      md5: c3bb15f6d279cfe39e09da8903902478
+      size: 1647396
+    - path: data/raw/rsna/stage_2_train_images
+      hash: md5
+      md5: 3fd56c2857f39d9f9df084ddadd7c8de.dir
+      size: 3555311924
+      nfiles: 26684
+    - path: data/raw/rsna/stage_2_train_labels.csv
+      hash: md5
+      md5: 010a01a3f9a7cf76cb14704a95b22263
+      size: 1490034
+    - path: src/cxr_eval/data/rsna.py
+      hash: md5
+      md5: d752194cd6059afbefdcc5117e6be4e1
+      size: 4087
+    - path: src/cxr_eval/stages/extract_metadata.py
+      hash: md5
+      md5: 99144d8612bb990ffddb165210cb8ef4
+      size: 1332
+    outs:
+    - path: data/interim/metadata.parquet
+      hash: md5
+      md5: 120a940bbd87384b891d5f9942be32e5
+      size: 2087515
+    - path: reports/data/metadata_summary.json
+      hash: md5
+      md5: 58ab3a91c3f93a6eca934dc7d203e8a1
+      size: 333
+  build_nih_map:
+    cmd: python -m cxr_eval.stages.build_nih_map
+    deps:
+    - path: data/raw/nih
+      hash: md5
+      md5: 66de2d66de8545639b93de23baa9edd8.dir
+      size: 25448295
+      nfiles: 2
+    - path: src/cxr_eval/data/nih_mapping.py
+      hash: md5
+      md5: 31d117759e4eb50f8ed362cd35064a15
+      size: 5109
+    - path: src/cxr_eval/stages/build_nih_map.py
+      hash: md5
+      md5: d7e4a2de476fc17bbbd6dbf4a23b8ea8
+      size: 1587
+    params:
+      params.yaml:
+        split.allow_fallback: false
+    outs:
+    - path: data/interim/nih_map.parquet
+      hash: md5
+      md5: d0a86f47fef73640f34f52e709325ba0
+      size: 6925080
+    - path: reports/data/nih_mapping_check.json
+      hash: md5
+      md5: d91e3671ec9d678c22202a14a1120196
+      size: 208
+  image_stats:
+    cmd: python -m cxr_eval.stages.image_stats
+    deps:
+    - path: data/raw/rsna/stage_2_train_images
+      hash: md5
+      md5: 3fd56c2857f39d9f9df084ddadd7c8de.dir
+      size: 3555311924
+      nfiles: 26684
+    - path: src/cxr_eval/data/image_stats.py
+      hash: md5
+      md5: 044b23fa15186cf5dd7ae80240374232
+      size: 1943
+    - path: src/cxr_eval/stages/image_stats.py
+      hash: md5
+      md5: 68654df88419a66fde78b9512f885c88
+      size: 986
+    outs:
+    - path: data/interim/image_stats.parquet
+      hash: md5
+      md5: 1733cd89b4fbab9692f6d90a3e48240d
+      size: 2570109
+  make_splits:
+    cmd: python -m cxr_eval.stages.make_splits
+    deps:
+    - path: data/interim/image_stats.parquet
+      hash: md5
+      md5: 1733cd89b4fbab9692f6d90a3e48240d
+      size: 2570109
+    - path: data/interim/metadata.parquet
+      hash: md5
+      md5: 120a940bbd87384b891d5f9942be32e5
+      size: 2087515
+    - path: data/interim/nih_map.parquet
+      hash: md5
+      md5: d0a86f47fef73640f34f52e709325ba0
+      size: 6925080
+    - path: src/cxr_eval/data/cohorts.py
+      hash: md5
+      md5: 11dcdd14bb8dbc977ba4552016d4c0e4
+      size: 2185
+    - path: src/cxr_eval/data/split.py
+      hash: md5
+      md5: e37e5bd163414bfaa702c4fed4aefe3c
+      size: 2945
+    - path: src/cxr_eval/stages/make_splits.py
+      hash: md5
+      md5: 369621f7d44050b9cd10bc372e97e1d6
+      size: 3198
+    params:
+      params.yaml:
+        cohorts:
+          min_age: 18
+          max_age: 100
+          views:
+          - PA
+          - AP
+          age_bands:
+          - - 18
+            - 39
+          - - 40
+            - 59
+          - - 60
+            - 79
+          - - 80
+            - 100
+          min_pos_for_evaluable: 50
+          min_neg_for_evaluable: 50
+        seed: 42
+        split:
+          train: 0.7
+          val: 0.15
+          test: 0.15
+          group_key: nih_patient_id
+          allow_fallback: false
+    outs:
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
+    - path: reports/data/split_summary.json
+      hash: md5
+      md5: 377b206b9c68184bf20220e48abaf337
+      size: 1320
+    - path: reports/data/test_subgroup_counts.csv
+      hash: md5
+      md5: 551ef34f2b987e0815240197962eb760
+      size: 275
+  assess_data_risk:
+    cmd: python -m cxr_eval.stages.assess_data_risk
+    deps:
+    - path: data/interim/image_stats.parquet
+      hash: md5
+      md5: 1733cd89b4fbab9692f6d90a3e48240d
+      size: 2570109
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
+    - path: src/cxr_eval/data/risk.py
+      hash: md5
+      md5: 52af719d2cb79f9c9dea028d314f42b4
+      size: 6664
+    - path: src/cxr_eval/stages/assess_data_risk.py
+      hash: md5
+      md5: 39c292c793e5420338d3588673bb32a1
+      size: 9692
+    - path: src/cxr_eval/viz.py
+      hash: md5
+      md5: ca6daf76c626a3cd77935e8b42969e66
+      size: 1188
+    params:
+      params.yaml:
+        cohorts:
+          min_age: 18
+          max_age: 100
+          views:
+          - PA
+          - AP
+          age_bands:
+          - - 18
+            - 39
+          - - 40
+            - 59
+          - - 60
+            - 79
+          - - 80
+            - 100
+          min_pos_for_evaluable: 50
+          min_neg_for_evaluable: 50
+    outs:
+    - path: reports/data/DATA_RISK_FINDINGS.md
+      hash: md5
+      md5: 6162cc97d7cdfbe22205e665ef411abb
+      size: 2095
+    - path: reports/data/risk_assessment.json
+      hash: md5
+      md5: 639c432cd9f029fe35759d515b3e0439
+      size: 3514
+    - path: reports/data/tables
+      hash: md5
+      md5: 21f85e6edbaaf3f267080354ead9914a.dir
+      size: 1585
+      nfiles: 5
+    - path: reports/figures/data
+      hash: md5
+      md5: 9ea6c7a9bdfa5db9864551a9d74a5050.dir
+      size: 105180
+      nfiles: 3
+  annotation_quality:
+    cmd: python -m cxr_eval.stages.annotation_quality
+    deps:
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
+    - path: data/raw/nih/Data_Entry_2017.csv
+      hash: md5
+      md5: 2528009b0d96b19d4de60debedd8ded6
+      size: 7861152
+    - path: src/cxr_eval/data/annotation.py
+      hash: md5
+      md5: 096ea8261af3a908e50bfd246c6b6c15
+      size: 4240
+    - path: src/cxr_eval/stages/annotation_quality.py
+      hash: md5
+      md5: f01df060c25577dfcf412a39db8dff08
+      size: 6901
+    - path: src/cxr_eval/stats/bootstrap.py
+      hash: md5
+      md5: 9a5cbcfdf0007e9d17e3dbccac43eba3
+      size: 1917
+    params:
+      params.yaml:
+        annotation:
+          nih_positive_findings:
+          - Pneumonia
+          - Consolidation
+          - Infiltration
+          n_boot: 2000
+        seed: 42
+    outs:
+    - path: data/interim/annotation_agreement.parquet
+      hash: md5
+      md5: 0829ad2b82377cd0901c0b8cea48326f
+      size: 984674
+    - path: reports/annotation/ANNOTATION_FINDINGS.md
+      hash: md5
+      md5: b136fec34e9da418f8cec8467b6cfe39
+      size: 1511
+    - path: reports/annotation/annotation_quality.json
+      hash: md5
+      md5: 49b6a0792e51c87747a77fec06e592dc
+      size: 2150
+    - path: reports/annotation/tables
+      hash: md5
+      md5: bde211023f501b51e82be9b86f4fe921.dir
+      size: 723
+      nfiles: 6
+    - path: reports/figures/annotation
+      hash: md5
+      md5: 9bac31cdfa17fef70b01f64c5ade39ce.dir
+      size: 62966
+      nfiles: 1
+  preprocess:
+    cmd: python -m cxr_eval.stages.preprocess
+    deps:
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
+    - path: data/raw/rsna/stage_2_train_images
+      hash: md5
+      md5: 3fd56c2857f39d9f9df084ddadd7c8de.dir
+      size: 3555311924
+      nfiles: 26684
+    - path: src/cxr_eval/data/preprocess.py
+      hash: md5
+      md5: f96fa45a1c71b1e11e722fa2f9d717cf
+      size: 2362
+    - path: src/cxr_eval/stages/preprocess.py
+      hash: md5
+      md5: 26f6ca2940c8eed4ec63640f08dd6d46
+      size: 1108
+    params:
+      params.yaml:
+        preprocess:
+          cache_size: 256
+          workers: 4
+    outs:
+    - path: data/processed/image_cache.npy
+      hash: md5
+      md5: 6ecf75c56f2efe7ed7db0ad410b227a1
+      size: 1748762752
+    - path: data/processed/image_cache_index.parquet
+      hash: md5
+      md5: 5d277d11e0a9f6e342a0201a38d9f840
+      size: 1123732
+  train@densenet121:
+    cmd: python -m cxr_eval.stages.train_model --arch densenet121
+    deps:
+    - path: data/processed/image_cache.npy
+      hash: md5
+      md5: 6ecf75c56f2efe7ed7db0ad410b227a1
+      size: 1748762752
+    - path: data/processed/image_cache_index.parquet
+      hash: md5
+      md5: 5d277d11e0a9f6e342a0201a38d9f840
+      size: 1123732
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
+    - path: src/cxr_eval/model
+      hash: md5
+      md5: fc1ac7afac286a4d3d98d009949f1c61.dir
+      size: 14370
+      nfiles: 4
+    - path: src/cxr_eval/stages/train_model.py
+      hash: md5
+      md5: 4404115aad14514b3e108e6955536b78
+      size: 1645
+    params:
+      params.yaml:
+        seed: 42
+        train:
+          archs:
+          - densenet121
+          - resnet50
+          pretrained: true
+          image_size: 224
+          epochs: 15
+          batch_size: 32
+          lr: 0.0001
+          weight_decay: 0.0001
+          early_stopping_patience: 3
+          num_workers: 4
+          amp: true
+          deterministic: true
+          mlflow:
+            enabled: true
+            tracking_uri: sqlite:///mlflow.db
+            experiment: cxr-pneumonia-eval
+    outs:
+    - path: data/processed/predictions/val_densenet121.parquet
+      hash: md5
+      md5: 72497ed318f4b21be7f9ea898df9a988
+      size: 166088
+    - path: models/densenet121/best.pt
+      hash: md5
+      md5: fc0c4d2db399feebf49977cda6955993
+      size: 28383347
+    - path: reports/training/history_densenet121.json
+      hash: md5
+      md5: 4bc64bb97e03c74dba4605b248677afd
+      size: 1357
+  train@resnet50:
+    cmd: python -m cxr_eval.stages.train_model --arch resnet50
+    deps:
+    - path: data/processed/image_cache.npy
+      hash: md5
+      md5: 6ecf75c56f2efe7ed7db0ad410b227a1
+      size: 1748762752
+    - path: data/processed/image_cache_index.parquet
+      hash: md5
+      md5: 5d277d11e0a9f6e342a0201a38d9f840
+      size: 1123732
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
+    - path: src/cxr_eval/model
+      hash: md5
+      md5: fc1ac7afac286a4d3d98d009949f1c61.dir
+      size: 14370
+      nfiles: 4
+    - path: src/cxr_eval/stages/train_model.py
+      hash: md5
+      md5: 4404115aad14514b3e108e6955536b78
+      size: 1645
+    params:
+      params.yaml:
+        seed: 42
+        train:
+          archs:
+          - densenet121
+          - resnet50
+          pretrained: true
+          image_size: 224
+          epochs: 15
+          batch_size: 32
+          lr: 0.0001
+          weight_decay: 0.0001
+          early_stopping_patience: 3
+          num_workers: 4
+          amp: true
+          deterministic: true
+          mlflow:
+            enabled: true
+            tracking_uri: sqlite:///mlflow.db
+            experiment: cxr-pneumonia-eval
+    outs:
+    - path: data/processed/predictions/val_resnet50.parquet
+      hash: md5
+      md5: b78eaa47d9f9a50aced320d4ce580f76
+      size: 166128
+    - path: models/resnet50/best.pt
+      hash: md5
+      md5: 91d8cd1d326e0a912a53ce639e769ef4
+      size: 94340006
+    - path: reports/training/history_resnet50.json
+      hash: md5
+      md5: 92fa50cc9fc28f95cc601be588915779
+      size: 1526
+  select_and_freeze:
+    cmd: python -m cxr_eval.stages.select_and_freeze
+    deps:
+    - path: data/processed/predictions/val_densenet121.parquet
+      hash: md5
+      md5: 72497ed318f4b21be7f9ea898df9a988
+      size: 166088
+    - path: data/processed/predictions/val_resnet50.parquet
+      hash: md5
+      md5: b78eaa47d9f9a50aced320d4ce580f76
+      size: 166128
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
+    - path: src/cxr_eval/eval/metrics.py
+      hash: md5
+      md5: 763f96b858b4b0b792cde31c28e00196
+      size: 3730
+    - path: src/cxr_eval/stages/select_and_freeze.py
+      hash: md5
+      md5: 52fce655cfca8539c33c5d1994872dce
+      size: 3148
+    params:
+      params.yaml:
+        eval.ece_bins: 15
+        eval.target_specificity: 0.7
+        train.archs:
+        - densenet121
+        - resnet50
+    outs:
+    - path: reports/frozen/operating_point.json
+      hash: md5
+      md5: cbfb5f2f46013b922c07542381098edf
+      size: 618
+  predict_test:
+    cmd: python -m cxr_eval.stages.predict_test
+    deps:
+    - path: data/processed/image_cache.npy
+      hash: md5
+      md5: 6ecf75c56f2efe7ed7db0ad410b227a1
+      size: 1748762752
+    - path: models/densenet121/best.pt
+      hash: md5
+      md5: fc0c4d2db399feebf49977cda6955993
+      size: 28383347
+    - path: models/resnet50/best.pt
+      hash: md5
+      md5: 91d8cd1d326e0a912a53ce639e769ef4
+      size: 94340006
+    - path: reports/frozen/operating_point.json
+      hash: md5
+      md5: cbfb5f2f46013b922c07542381098edf
+      size: 618
+    - path: src/cxr_eval/model
+      hash: md5
+      md5: fc1ac7afac286a4d3d98d009949f1c61.dir
+      size: 14370
+      nfiles: 4
+    - path: src/cxr_eval/stages/predict_test.py
+      hash: md5
+      md5: 83f552dca26ef474b5ef768a68165fab
+      size: 2681
+    params:
+      params.yaml:
+        eval.contrast_factors:
+        - 0.8
+        - 1.2
+        eval.noise_sigma: 0.05
+    outs:
+    - path: data/processed/predictions/test_densenet121.parquet
+      hash: md5
+      md5: fcb0eaf91c244dc9e8d18467afa509ee
+      size: 223495
+    - path: data/processed/predictions/test_resnet50.parquet
+      hash: md5
+      md5: ec4b2e852c19a16c11ebb923e72f599f
+      size: 222949
+  evaluate:
+    cmd: python -m cxr_eval.stages.evaluate
+    deps:
+    - path: data/processed/predictions/test_densenet121.parquet
+      hash: md5
+      md5: fcb0eaf91c244dc9e8d18467afa509ee
+      size: 223495
+    - path: data/processed/predictions/test_resnet50.parquet
+      hash: md5
+      md5: ec4b2e852c19a16c11ebb923e72f599f
+      size: 222949
+    - path: reports/frozen/operating_point.json
+      hash: md5
+      md5: cbfb5f2f46013b922c07542381098edf
+      size: 618
+    - path: src/cxr_eval/eval
+      hash: md5
+      md5: b629f66a447ff78a8ba2d6d4604ccc23.dir
+      size: 13293
+      nfiles: 4
+    - path: src/cxr_eval/stages/evaluate.py
+      hash: md5
+      md5: 520a7f075c10c1d986667b51c0f8382b
+      size: 7799
+    - path: src/cxr_eval/stats
+      hash: md5
+      md5: 4f902eff57e04d86a033a69528d55a82.dir
+      size: 1917
+      nfiles: 2
+    params:
+      params.yaml:
+        cohorts:
+          min_age: 18
+          max_age: 100
+          views:
+          - PA
+          - AP
+          age_bands:
+          - - 18
+            - 39
+          - - 40
+            - 59
+          - - 60
+            - 79
+          - - 80
+            - 100
+          min_pos_for_evaluable: 50
+          min_neg_for_evaluable: 50
+        eval:
+          target_specificity: 0.7
+          n_boot: 2000
+          ece_bins: 15
+          noise_sigma: 0.05
+          contrast_factors:
+          - 0.8
+          - 1.2
+          batch_size: 64
+          gradcam_review_sample: 50
+          criteria:
+            sensitivity_min: 0.85
+            sensitivity_ci_lower_min: 0.8
+            specificity_min: 0.65
+            auroc_min: 0.85
+            subgroup_max_gap: 0.05
+            ece_max: 0.05
+            robust_sensitivity_drop_max: 0.05
+            robust_auroc_drop_max: 0.03
+            pointing_game_min: 0.6
+    outs:
+    - path: reports/eval/evaluation.json
+      hash: md5
+      md5: 62b11c15c42b3c22ff9ace9fbe90359e
+      size: 8036
+    - path: reports/eval/tables
+      hash: md5
+      md5: 1f61746389aa8b154ddfebc164dd6f59.dir
+      size: 176878
+      nfiles: 5
+    - path: reports/figures/eval
+      hash: md5
+      md5: f6212c0378bd66290e037aa81cc52ad2.dir
+      size: 161805
+      nfiles: 3
+  gradcam_check:
+    cmd: python -m cxr_eval.stages.gradcam_check
+    deps:
+    - path: data/processed/predictions/test_densenet121.parquet
+      hash: md5
+      md5: fcb0eaf91c244dc9e8d18467afa509ee
+      size: 223495
+    - path: data/processed/predictions/test_resnet50.parquet
+      hash: md5
+      md5: ec4b2e852c19a16c11ebb923e72f599f
+      size: 222949
+    - path: models/densenet121/best.pt
+      hash: md5
+      md5: fc0c4d2db399feebf49977cda6955993
+      size: 28383347
+    - path: models/resnet50/best.pt
+      hash: md5
+      md5: 91d8cd1d326e0a912a53ce639e769ef4
+      size: 94340006
+    - path: reports/frozen/operating_point.json
+      hash: md5
+      md5: cbfb5f2f46013b922c07542381098edf
+      size: 618
+    - path: src/cxr_eval/eval/gradcam.py
+      hash: md5
+      md5: b27476a2bce93327db898352b007dd9a
+      size: 3334
+    - path: src/cxr_eval/stages/gradcam_check.py
+      hash: md5
+      md5: e8afac89c35694365af25b057a619306
+      size: 5409
+    params:
+      params.yaml:
+        eval.gradcam_review_sample: 50
+    outs:
+    - path: reports/eval/gradcam.json
+      hash: md5
+      md5: bacfdf9825b6a61452ffb3a3740067c6
+      size: 512
+  failure_modes:
+    cmd: python -m cxr_eval.stages.failure_modes
+    deps:
+    - path: data/interim/annotation_agreement.parquet
+      hash: md5
+      md5: 0829ad2b82377cd0901c0b8cea48326f
+      size: 984674
+    - path: data/interim/image_stats.parquet
+      hash: md5
+      md5: 1733cd89b4fbab9692f6d90a3e48240d
+      size: 2570109
+    - path: data/processed/predictions/test_densenet121.parquet
+      hash: md5
+      md5: fcb0eaf91c244dc9e8d18467afa509ee
+      size: 223495
+    - path: data/processed/predictions/test_resnet50.parquet
+      hash: md5
+      md5: ec4b2e852c19a16c11ebb923e72f599f
+      size: 222949
+    - path: reports/frozen/operating_point.json
+      hash: md5
+      md5: cbfb5f2f46013b922c07542381098edf
+      size: 618
+    - path: src/cxr_eval/stages/failure_modes.py
+      hash: md5
+      md5: 92eac40ab0cb361ce69639e3a6723a1a
+      size: 5228
+    params:
+      params.yaml:
+        failure:
+          small_opacity_percentile: 25
+          low_contrast_percentile: 10
+          review_sheet_size: 40
+    outs:
+    - path: reports/failure/failure_modes.json
+      hash: md5
+      md5: 6d23a13d8efd730bb52456cae5e1e488
+      size: 1686
+    - path: reports/failure/failure_tags.csv
+      hash: md5
+      md5: 776e6f3714283096976de4cca266cb63
+      size: 606
+  report:
+    cmd: python -m cxr_eval.stages.report
+    deps:
+    - path: reports/annotation/annotation_quality.json
+      hash: md5
+      md5: 49b6a0792e51c87747a77fec06e592dc
+      size: 2150
+    - path: reports/data/risk_assessment.json
+      hash: md5
+      md5: 639c432cd9f029fe35759d515b3e0439
+      size: 3514
+    - path: reports/data/split_summary.json
+      hash: md5
+      md5: 377b206b9c68184bf20220e48abaf337
+      size: 1320
+    - path: reports/eval/evaluation.json
+      hash: md5
+      md5: 62b11c15c42b3c22ff9ace9fbe90359e
+      size: 8036
+    - path: reports/eval/gradcam.json
+      hash: md5
+      md5: bacfdf9825b6a61452ffb3a3740067c6
+      size: 512
+    - path: reports/failure/failure_modes.json
+      hash: md5
+      md5: 6d23a13d8efd730bb52456cae5e1e488
+      size: 1686
+    - path: reports/frozen/operating_point.json
+      hash: md5
+      md5: cbfb5f2f46013b922c07542381098edf
+      size: 618
+    - path: reports/training
+      hash: md5
+      md5: 216d56a30fb8bd9f2f2316405a32d27b.dir
+      size: 2883
+      nfiles: 2
+    - path: src/cxr_eval/report
+      hash: md5
+      md5: 708df1af7d6f27fef54be4c05cb1081b.dir
+      size: 23046
+      nfiles: 4
+    - path: src/cxr_eval/stages/report.py
+      hash: md5
+      md5: b306c173f390ceaac606d474eade69ba
+      size: 1018
+    params:
+      params.yaml:
+        eval.criteria:
+          sensitivity_min: 0.85
+          sensitivity_ci_lower_min: 0.8
+          specificity_min: 0.65
+          auroc_min: 0.85
+          subgroup_max_gap: 0.05
+          ece_max: 0.05
+          robust_sensitivity_drop_max: 0.05
+          robust_auroc_drop_max: 0.03
+          pointing_game_min: 0.6
+        run_label: ''
+    outs:
+    - path: reports/MODEL_CARD.md
+      hash: md5
+      md5: df787a4309978ef2019d203663f4cb29
+      size: 1867
+    - path: reports/REPORT.md
+      hash: md5
+      md5: da8b2552a5fb9a68c6564cc679973446
+      size: 7115
+    - path: reports/eval/acceptance.json
+      hash: md5
+      md5: d829f1d20382088dc2eee13875d0e7e0
+      size: 2332

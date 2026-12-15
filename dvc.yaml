@@ -139,14 +139,17 @@ stages:
     cmd: python -m cxr_eval.stages.select_and_freeze
     deps:
       - src/cxr_eval/eval/metrics.py
+      - src/cxr_eval/eval/operating_point.py
       - src/cxr_eval/stages/select_and_freeze.py
       - data/processed/splits.parquet
       - data/processed/predictions/val_densenet121.parquet
       - data/processed/predictions/val_resnet50.parquet
     params:
       - eval.target_specificity
+      - eval.threshold_mode
       - eval.ece_bins
       - train.archs
+      - cohorts.views
     metrics:
       - reports/frozen/operating_point.json:
           cache: false
@@ -192,6 +195,7 @@ stages:
     cmd: python -m cxr_eval.stages.gradcam_check
     deps:
       - src/cxr_eval/eval/gradcam.py
+      - src/cxr_eval/eval/operating_point.py
       - src/cxr_eval/stages/gradcam_check.py
       - reports/frozen/operating_point.json
       - models/densenet121/best.pt
@@ -208,6 +212,7 @@ stages:
     cmd: python -m cxr_eval.stages.failure_modes
     deps:
       - src/cxr_eval/stages/failure_modes.py
+      - src/cxr_eval/eval/operating_point.py
       - reports/frozen/operating_point.json
       - data/processed/predictions/test_densenet121.parquet
       - data/processed/predictions/test_resnet50.parquet

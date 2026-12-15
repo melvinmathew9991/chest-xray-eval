@@ -1,0 +1,155 @@
+{
+  "criteria": [
+    {
+      "criterion": "Sensitivity at frozen threshold",
+      "id": "AC-1",
+      "result": "0.822 (95% CI 0.780\u20130.860)",
+      "status": "fail",
+      "target": "\u2265 0.85 and CI lower \u2265 0.8",
+      "type": "Primary"
+    },
+    {
+      "criterion": "Specificity at frozen threshold",
+      "id": "AC-2",
+      "result": "0.720 (95% CI 0.698\u20130.742)",
+      "status": "pass",
+      "target": "\u2265 0.65",
+      "type": "Primary"
+    },
+    {
+      "criterion": "AUROC",
+      "id": "AC-3",
+      "result": "0.900 (95% CI 0.883\u20130.916)",
+      "status": "pass",
+      "target": "\u2265 0.85",
+      "type": "Secondary"
+    },
+    {
+      "criterion": "Subgroup sensitivity",
+      "id": "AC-4",
+      "result": "worst gap -0.029 (age_band=60-79); 7 evaluable",
+      "status": "pass",
+      "target": "each \u2265 overall \u2212 0.05",
+      "type": "Primary"
+    },
+    {
+      "criterion": "Subgroup AUROC",
+      "id": "AC-5",
+      "result": "worst gap -0.030 (view=PA); 7 evaluable",
+      "status": "pass",
+      "target": "each \u2265 overall \u2212 0.05",
+      "type": "Secondary"
+    },
+    {
+      "criterion": "Calibration (ECE, temperature-scaled)",
+      "id": "AC-6",
+      "result": "0.022 (95% CI 0.019\u20130.035)",
+      "status": "pass",
+      "target": "\u2264 0.05",
+      "type": "Secondary"
+    },
+    {
+      "criterion": "Robustness: Gaussian noise",
+      "id": "AC-7",
+      "result": "noise_0.05: sens drop +0.000, AUROC drop +0.018",
+      "status": "pass",
+      "target": "sens drop \u2264 0.05, AUROC drop \u2264 0.03",
+      "type": "Secondary"
+    },
+    {
+      "criterion": "Robustness: contrast",
+      "id": "AC-8",
+      "result": "contrast_0.8: sens drop -0.012, AUROC drop +0.001; contrast_1.2: sens drop +0.004, AUROC drop -0.001",
+      "status": "pass",
+      "target": "sens drop \u2264 0.05, AUROC drop \u2264 0.03",
+      "type": "Secondary"
+    },
+    {
+      "criterion": "Grad-CAM pointing game",
+      "id": "AC-9",
+      "result": "0.645 on 708 true positives (random-point chance 0.139)",
+      "status": "pass",
+      "target": "\u2265 0.6",
+      "type": "Secondary"
+    }
+  ],
+  "original_rule": {
+    "criteria": [
+      {
+        "criterion": "Sensitivity at frozen threshold",
+        "id": "AC-1",
+        "result": "0.880 (95% CI 0.843\u20130.909)",
+        "status": "pass",
+        "target": "\u2265 0.85 and CI lower \u2265 0.8",
+        "type": "Primary"
+      },
+      {
+        "criterion": "Specificity at frozen threshold",
+        "id": "AC-2",
+        "result": "0.724 (95% CI 0.699\u20130.751)",
+        "status": "pass",
+        "target": "\u2265 0.65",
+        "type": "Primary"
+      },
+      {
+        "criterion": "AUROC",
+        "id": "AC-3",
+        "result": "0.900 (95% CI 0.883\u20130.916)",
+        "status": "pass",
+        "target": "\u2265 0.85",
+        "type": "Secondary"
+      },
+      {
+        "criterion": "Subgroup sensitivity",
+        "id": "AC-4",
+        "result": "worst gap -0.236 (view=PA); 7 evaluable; below limit: view=PA",
+        "status": "fail",
+        "target": "each \u2265 overall \u2212 0.05",
+        "type": "Primary"
+      },
+      {
+        "criterion": "Subgroup AUROC",
+        "id": "AC-5",
+        "result": "worst gap -0.030 (view=PA); 7 evaluable",
+        "status": "pass",
+        "target": "each \u2265 overall \u2212 0.05",
+        "type": "Secondary"
+      },
+      {
+        "criterion": "Calibration (ECE, temperature-scaled)",
+        "id": "AC-6",
+        "result": "0.022 (95% CI 0.019\u20130.035)",
+        "status": "pass",
+        "target": "\u2264 0.05",
+        "type": "Secondary"
+      },
+      {
+        "criterion": "Robustness: Gaussian noise",
+        "id": "AC-7",
+        "result": "noise_0.05: sens drop -0.057, AUROC drop +0.018",
+        "status": "pass",
+        "target": "sens drop \u2264 0.05, AUROC drop \u2264 0.03",
+        "type": "Secondary"
+      },
+      {
+        "criterion": "Robustness: contrast",
+        "id": "AC-8",
+        "result": "contrast_0.8: sens drop -0.013, AUROC drop +0.001; contrast_1.2: sens drop +0.002, AUROC drop -0.001",
+        "status": "pass",
+        "target": "sens drop \u2264 0.05, AUROC drop \u2264 0.03",
+        "type": "Secondary"
+      },
+      {
+        "criterion": "Grad-CAM pointing game",
+        "id": "AC-9",
+        "result": "0.628 on 758 true positives (random-point chance 0.138)",
+        "status": "pass",
+        "target": "\u2265 0.6",
+        "type": "Secondary"
+      }
+    ],
+    "primary_verdict": "does not meet primary criteria",
+    "rule": "single global threshold (original section 4)"
+  },
+  "primary_verdict": "does not meet primary criteria"
+}

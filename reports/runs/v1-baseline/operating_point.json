@@ -1,0 +1,21 @@
+{
+  "candidates_val_auroc": {
+    "densenet121": 0.8804,
+    "resnet50": 0.8836
+  },
+  "rule": "model with highest validation AUROC (intended-use cohort); ties -> order in train.archs",
+  "secondary_archs": [
+    "densenet121"
+  ],
+  "selected_arch": "resnet50",
+  "target_specificity": 0.7,
+  "temperature": 1.456493,
+  "temperature_at_search_bound": false,
+  "threshold_probability": 0.4095679404070957,
+  "val_ece_raw": 0.1323,
+  "val_ece_temperature_scaled": 0.1385,
+  "val_n": 3865,
+  "val_positives": 859,
+  "val_sensitivity_at_threshold": 0.8882,
+  "val_specificity_at_threshold": 0.7003
+}

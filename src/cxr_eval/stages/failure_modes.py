@@ -17,6 +17,7 @@ from cxr_eval import viz
 from cxr_eval.config import cli_args, load_params, resolve
 from cxr_eval.eval.gradcam import box_area_fraction
 from cxr_eval.eval.metrics import sigmoid
+from cxr_eval.eval.operating_point import row_thresholds
 from cxr_eval.stages.common import write_json
 from cxr_eval.stages.evaluate import load_test_frame
 
@@ -74,7 +75,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
         if "nih_pneumonia_like" in agree:
             frame = frame.merge(agree[["patientId", "nih_pneumonia_like"]], on="patientId", how="left")
     frame["pred"] = (sigmoid(frame["logit_clean"].to_numpy() / op["temperature"])
-                     >= op["threshold_probability"]).astype(int)
+                     >= row_thresholds(frame, op)).astype(int)
 
     pos = tag_positives(frame, params["failure"])
     rows = enrichment(pos)

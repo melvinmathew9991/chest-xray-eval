@@ -1,0 +1,176 @@
+{
+  "age_outliers": {
+    "age_max": 155.0,
+    "age_median": 49.0,
+    "age_min": 1.0,
+    "age_over_max": 5,
+    "age_over_max_by_split": {
+      "train": 4,
+      "val": 1
+    },
+    "age_over_max_raw_values": [
+      "148",
+      "150",
+      "151",
+      "153",
+      "155"
+    ],
+    "age_under_min": 1276
+  },
+  "boxes": {
+    "box_area_px_median": 64829.0,
+    "box_area_px_p05": 17152.800000000003,
+    "box_area_px_p95": 180948.19999999998,
+    "boxes_per_positive": {
+      "1": 2614,
+      "2": 3266,
+      "3": 119,
+      "4": 13
+    }
+  },
+  "class_balance": {
+    "test": {
+      "images": 4002,
+      "positives": 907,
+      "prevalence": 0.2266,
+      "rsna_class": {
+        "Lung Opacity": 907,
+        "No Lung Opacity / Not Normal": 1775,
+        "Normal": 1320
+      }
+    },
+    "train": {
+      "images": 18683,
+      "positives": 4206,
+      "prevalence": 0.2251,
+      "rsna_class": {
+        "Lung Opacity": 4206,
+        "No Lung Opacity / Not Normal": 8252,
+        "Normal": 6225
+      }
+    },
+    "train_pos_weight": 3.442,
+    "val": {
+      "images": 3999,
+      "positives": 899,
+      "prevalence": 0.2248,
+      "rsna_class": {
+        "Lung Opacity": 899,
+        "No Lung Opacity / Not Normal": 1794,
+        "Normal": 1306
+      }
+    }
+  },
+  "duplicates": {
+    "duplicate_groups": 1,
+    "groups_spanning_patients": 0,
+    "groups_spanning_splits": 0,
+    "groups_with_conflicting_labels": 0,
+    "images_in_duplicate_groups": 2
+  },
+  "image_properties": {
+    "bits_stored": {
+      "8": 26684
+    },
+    "near_blank_images": 0,
+    "photometric": {
+      "MONOCHROME2": 26684
+    },
+    "sizes": [
+      {
+        "n": 26684,
+        "px_cols": 1024,
+        "px_rows": 1024
+      }
+    ],
+    "transfer_syntax": {
+      "1.2.840.10008.1.2.4.50": 26684
+    }
+  },
+  "images_per_patient": {
+    "distribution": {
+      "1": 7097,
+      "2": 1811,
+      "3": 924,
+      "4": 447,
+      "5": 282,
+      "6": 183,
+      "7": 143,
+      "8": 114,
+      "9": 65,
+      "10": 59,
+      "11": 39,
+      "12": 42,
+      "13": 41,
+      "14": 26,
+      "15": 26,
+      "16": 22,
+      "17": 19,
+      "18": 18,
+      "19": 11,
+      "20": 9,
+      "21": 6,
+      "22": 10,
+      "23": 7,
+      "24": 7,
+      "25": 5,
+      "26": 5,
+      "27": 1,
+      "28": 3,
+      "29": 5,
+      "30": 4,
+      "32": 1,
+      "33": 1,
+      "34": 1,
+      "35": 2,
+      "36": 2,
+      "40": 3,
+      "41": 2,
+      "42": 1,
+      "43": 2,
+      "44": 1,
+      "48": 2,
+      "55": 1,
+      "64": 1,
+      "65": 1
+    },
+    "max_images_per_patient": 65,
+    "patients": 11452,
+    "patients_with_multiple_images": 4355
+  },
+  "metadata_only_baseline": {
+    "n_train": 17722,
+    "n_val": 3865,
+    "val_auroc_view_only": 0.7193,
+    "val_auroc_view_sex_ageband": 0.7272
+  },
+  "missing_values": {
+    "age_unparseable": 0,
+    "sex_missing_or_other": 0,
+    "view_not_pa_ap": 0,
+    "view_values": {
+      "AP": 12173,
+      "PA": 14511
+    }
+  },
+  "view_confounding": {
+    "chi2": 3193.43,
+    "counts_by_view": {
+      "0": {
+        "AP": 7509,
+        "PA": 13163
+      },
+      "1": {
+        "AP": 4664,
+        "PA": 1348
+      }
+    },
+    "cramers_v": 0.3459,
+    "p_value": 0.0,
+    "prevalence_by_view": {
+      "AP": 0.3831,
+      "PA": 0.0929
+    },
+    "prevalence_ratio_ap_over_pa": 4.124
+  }
+}

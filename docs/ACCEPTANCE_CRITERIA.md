@@ -8,6 +8,7 @@
 | Signed off | 2026-12-08 by Melvin Mathew (project owner) |
 | Written | 2026-12-08 |
 | Status | Written and committed **before any data loading, training or evaluation code exists in this repository** |
+| Deviations | **D-1** (2026-12-11): one decision threshold per view instead of one overall (§4). Acceptance thresholds unchanged. See §9 |
 | Change rule | These criteria are frozen once signed off. They are not edited after any test-set result is seen. Any later change goes in the *Deviations* section with date and reason, and the original criterion is still reported as pass/fail. |
 
 ---
@@ -38,7 +39,7 @@ Note: the RSNA positive class means "opacity suggestive of pneumonia" as read by
 - The labelled RSNA images are split into **train 70% / validation 15% / test 15%**, stratified by label, with seed 42.
 - **Split unit = real patient.** RSNA gave every exam its own random identifier, so RSNA `patientId` identifies an image, not a person. The split is done on the original NIH Patient ID, obtained through RSNA's published RSNA-to-NIH mapping file.
 - An automated test asserts that no patient ID appears in more than one split. The pipeline stops if it fails.
-- **Fallback (pre-declared):** if the official mapping cannot be obtained or does not match the images, the split falls back to RSNA `patientId` and the report states that patient-level leakage could not be ruled out. The mapping is never guessed.
+- **Fallback (pre-declared):** if the official mapping cannot be obtained or does not match the images, the split falls back to RSNA `patientId` and the report states that patient-level leakage could not be ruled out. The mapping is never guessed. *(Implementation note, 2026-12-11: the pipeline is set to stop rather than fall back silently (`split.allow_fallback: false`), so using the fallback needs a deliberate settings change. On the real data the mapping covered every image, so the fallback was not used.)*
 - The test set is used **once**, after the model, threshold and calibration are frozen.
 
 ## 4. Operating point (fixed before training)
@@ -46,6 +47,7 @@ Note: the RSNA positive class means "opacity suggestive of pneumonia" as read by
 - **Target specificity: 0.70.**
 - The decision threshold *t* is chosen on the **validation set** as the threshold that gives specificity closest to 0.70 without going below it.
 - *t* is then frozen and applied unchanged to the test set and to every subgroup and robustness test.
+- *Changed by deviation D-1 (§9): one threshold per view, by the same rule. The single threshold above is still evaluated and reported.*
 
 ## 5. Model selection (fixed before training)
 
@@ -94,4 +96,10 @@ A subgroup is **evaluable** if it has at least 50 positive and 50 negative test 
 
 ## 9. Deviations
 
-_None recorded._
+### D-1: One decision threshold per view position (2026-12-11)
+
+- **Changes:** §4, the single threshold *t*. Each view (PA, AP) now gets its own threshold, chosen on the validation set by the same rule as §4 (specificity closest to 0.70 without going below it, within that view), frozen, and applied unchanged to test. A view with no validation negatives would fall back to the single threshold. Set by `eval.threshold_mode: per_view` in `params.yaml`.
+- **Does not change:** any acceptance threshold in §7, the target specificity, the split, the model or its training, the calibration method, or the verdict rule in §8.
+- **Reason:** in three training runs the model ranked PA and AP images about equally well (AUROC within each view ≈ 0.87), but one threshold missed about a third of PA positives (PA sensitivity ≈ 0.64 against ≈ 0.95 for AP), failing AC-4. The scores are shifted by view, because pneumonia is about four times as common on AP films; changing the training (view-balanced sampling, run v2) did not remove the shift and lowered within-view AUROC. The view position is recorded in the DICOM header, so a per-view threshold can be used at inference time.
+- **When it was decided:** after test-set results had been seen (runs v1–v3, `docs/SPRINT_LOG.md`). The thresholds themselves are fitted on validation only, but the decision to use them was informed by test results, so test performance under D-1 is somewhat optimistic.
+- **Original criterion still reported:** as the change rule in the header requires, every pipeline run also evaluates the original single-threshold rule on the same predictions, and `REPORT.md`, `MODEL_CARD.md` and `acceptance.json` show both verdicts.

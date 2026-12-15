@@ -1,0 +1,56 @@
+{
+  "arch": "densenet121",
+  "device": "cuda",
+  "amp": true,
+  "best_epoch": 2,
+  "best_val_auroc_intended_use": 0.8804,
+  "epochs_run": 6,
+  "pos_weight": 3.442,
+  "tracking": "mlflow",
+  "mlflow_run_id": "45d41ec3d04749eaa65b14fb557333f5",
+  "torch_version": "2.6.0+cu124",
+  "history": [
+    {
+      "epoch": 0,
+      "train_loss": 0.7519500690488382,
+      "val_auroc": 0.8708758269258923,
+      "lr": 9.890738003669029e-05,
+      "seconds": 114.4
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.685460268666324,
+      "val_auroc": 0.8755829435424842,
+      "lr": 9.567727288213005e-05,
+      "seconds": 95.7
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.6467162660075186,
+      "val_auroc": 0.8803684830571685,
+      "lr": 9.045084971874738e-05,
+      "seconds": 100.7
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.5993095763134942,
+      "val_auroc": 0.871950317448146,
+      "lr": 8.345653031794292e-05,
+      "seconds": 105.8
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.5485288567495302,
+      "val_auroc": 0.8756733719212719,
+      "lr": 7.500000000000001e-05,
+      "seconds": 104.4
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.4778204802073778,
+      "val_auroc": 0.866487436458089,
+      "lr": 6.545084971874738e-05,
+      "seconds": 105.8
+    }
+  ]
+}

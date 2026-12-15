@@ -1,0 +1,10 @@
+split,rsna_class,n,positives,prevalence
+test,Lung Opacity,907,907,1.0
+test,No Lung Opacity / Not Normal,1775,0,0.0
+test,Normal,1320,0,0.0
+train,Lung Opacity,4206,4206,1.0
+train,No Lung Opacity / Not Normal,8252,0,0.0
+train,Normal,6225,0,0.0
+val,Lung Opacity,899,899,1.0
+val,No Lung Opacity / Not Normal,1794,0,0.0
+val,Normal,1306,0,0.0

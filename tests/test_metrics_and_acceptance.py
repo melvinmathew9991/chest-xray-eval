@@ -12,6 +12,7 @@ from cxr_eval.config import load_params
 from cxr_eval.eval import metrics as m
 from cxr_eval.report.acceptance import FAIL, NOT_EVALUATED, PASS, verdicts
 from cxr_eval.report.criteria_lock import check_locked
+from cxr_eval.report.render import _failed_text, f
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -110,6 +111,12 @@ def test_missing_inputs_are_never_passed(crit):
     assert out["primary_verdict"].startswith("incomplete")
 
 
+def test_report_number_format_never_prints_nan():
+    assert f(float("nan")) == "—"
+    assert f(None) == "—"
+    assert f(0.12345) == "0.123"
+
+
 def test_params_criteria_match_locked_document():
     params = load_params(ROOT / "params.yaml")
     assert check_locked(params, ROOT / "docs" / "ACCEPTANCE_CRITERIA.md") == []
@@ -121,3 +128,53 @@ def test_criteria_lock_detects_drift():
     params["eval"]["target_specificity"] = 0.60
     problems = check_locked(params, ROOT / "docs" / "ACCEPTANCE_CRITERIA.md")
     assert len(problems) == 2
+
+
+def test_per_view_thresholds_hit_target_in_each_view():
+    import pandas as pd
+
+    from cxr_eval.eval.operating_point import freeze_thresholds, row_thresholds
+
+    rng = np.random.default_rng(0)
+    n = 600
+    views = np.where(rng.random(n) < 0.5, "AP", "PA")
+    y = (rng.random(n) < np.where(views == "AP", 0.4, 0.1)).astype(int)
+    prob = np.clip(0.3 * y + np.where(views == "AP", 0.3, 0.0) + rng.normal(0, 0.15, n), 0, 1)  # AP shifted up
+    op = freeze_thresholds(y, prob, views, 0.70, "per_view", ["PA", "AP"])
+    assert op["threshold_by_view"]["AP"] > op["threshold_by_view"]["PA"]
+    assert op["views_using_global_threshold"] == []
+    thr = row_thresholds(pd.DataFrame({"view": views}), op)
+    pred = (prob >= thr).astype(int)
+    for v in ("PA", "AP"):
+        assert m.specificity(y[views == v], pred[views == v]) >= 0.70
+    # the original rule is always the single global threshold
+    original = row_thresholds(pd.DataFrame({"view": views}), op, "original")
+    assert np.all(original == op["threshold_probability"])
+    assert op["threshold_probability"] == m.threshold_for_specificity(y, prob, 0.70)
+
+
+def test_per_view_falls_back_and_rejects_unknown_views():
+    import pandas as pd
+
+    from cxr_eval.eval.operating_point import freeze_thresholds, row_thresholds
+
+    y = np.array([0, 1, 0, 1, 1, 1])
+    prob = np.array([0.1, 0.9, 0.2, 0.8, 0.7, 0.6])
+    views = np.array(["PA", "PA", "PA", "AP", "AP", "AP"])  # AP has no negatives
+    op = freeze_thresholds(y, prob, views, 0.70, "per_view", ["PA", "AP"])
+    assert op["views_using_global_threshold"] == ["AP"]
+    assert op["threshold_by_view"]["AP"] == op["threshold_probability"]
+    with pytest.raises(ValueError, match="LATERAL"):
+        row_thresholds(pd.DataFrame({"view": ["PA", "LATERAL"]}), op)
+    with pytest.raises(ValueError):
+        freeze_thresholds(y, prob, views, 0.70, "per_patient", ["PA", "AP"])
+    glob = freeze_thresholds(y, prob, views, 0.70, "global", ["PA", "AP"])
+    assert "threshold_by_view" not in glob
+    assert np.all(row_thresholds(pd.DataFrame({"view": ["PA", "AP"]}), glob) == glob["threshold_probability"])
+
+
+def test_failed_text_names_only_failed_criteria():
+    crits = [{"id": "AC-1", "status": FAIL}, {"id": "AC-2", "status": PASS},
+             {"id": "AC-4", "status": FAIL}, {"id": "AC-9", "status": NOT_EVALUATED}]
+    assert _failed_text(crits) == "; AC-1, AC-4 not met"
+    assert _failed_text([{"id": "AC-1", "status": PASS}]) == ""

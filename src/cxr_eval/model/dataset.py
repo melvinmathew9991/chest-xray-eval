@@ -35,9 +35,12 @@ def to_model_input(x: torch.Tensor) -> torch.Tensor:
     return (x.expand(3, -1, -1) - IMAGENET_MEAN) / IMAGENET_STD
 
 
-def augment(x: torch.Tensor, size: int, rng: np.random.Generator) -> torch.Tensor:
+def augment(x: torch.Tensor, size: int, rng: np.random.Generator, noise_sigma_max: float = 0.0,
+            noise_prob: float = 0.5) -> torch.Tensor:
     """Mild, anatomy-preserving augmentation: random crop/scale, small rotation and shift,
-    brightness/contrast jitter. No horizontal flip (it would move the heart to the right)."""
+    brightness/contrast jitter and, if noise_sigma_max > 0, Gaussian noise (sigma uniform in
+    [0, noise_sigma_max]) with probability noise_prob. No horizontal flip (it would move the heart
+    to the right)."""
     _, h, w = x.shape
     scale = rng.uniform(0.85, 1.0)
     ratio = math.exp(rng.uniform(math.log(0.9), math.log(1.1)))
@@ -55,6 +58,9 @@ def augment(x: torch.Tensor, size: int, rng: np.random.Generator) -> torch.Tenso
 
     x = x * rng.uniform(0.9, 1.1)                       # brightness
     x = scale_contrast(x.clamp(0, 1), rng.uniform(0.9, 1.1))  # contrast
+    if noise_sigma_max > 0 and rng.uniform() < noise_prob:
+        sigma = rng.uniform(0, noise_sigma_max)
+        x = x + torch.from_numpy(sigma * rng.standard_normal(x.shape).astype(np.float32))
     return x.clamp(0, 1)
 
 
@@ -62,7 +68,8 @@ class CXRDataset(Dataset):
     """Rows of the image cache. perturb: None, ("noise", sigma) or ("contrast", factor)."""
 
     def __init__(self, cache_path: str | Path, cache_rows: np.ndarray, labels: np.ndarray, image_size: int,
-                 train: bool = False, perturb: tuple[str, float] | None = None, seed: int = 42):
+                 train: bool = False, perturb: tuple[str, float] | None = None, seed: int = 42,
+                 noise_sigma_max: float = 0.0, noise_prob: float = 0.5):
         self.cache_path = str(cache_path)
         self.cache_rows = np.asarray(cache_rows, dtype=np.int64)
         self.labels = np.asarray(labels, dtype=np.float32)
@@ -70,6 +77,8 @@ class CXRDataset(Dataset):
         self.train = train
         self.perturb = perturb
         self.seed = seed
+        self.noise_sigma_max = noise_sigma_max  # training-time noise augmentation (train=True only)
+        self.noise_prob = noise_prob
         self.epoch = 0
         self._cache = None  # opened lazily so each DataLoader worker gets its own memmap
 
@@ -87,7 +96,7 @@ class CXRDataset(Dataset):
         x = torch.from_numpy(np.asarray(self._cache[row], dtype=np.float32) / 255.0)[None]
         if self.train:
             rng = np.random.default_rng([self.seed, self.epoch, row])
-            x = augment(x, self.image_size, rng)
+            x = augment(x, self.image_size, rng, self.noise_sigma_max, self.noise_prob)
         else:
             x = resize(x, self.image_size)
         if self.perturb is not None:

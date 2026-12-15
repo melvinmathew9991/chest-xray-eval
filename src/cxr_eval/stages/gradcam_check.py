@@ -15,8 +15,16 @@ import torch
 
 from cxr_eval import viz
 from cxr_eval.config import cli_args, load_params, resolve
-from cxr_eval.eval.gradcam import GradCAM, border_mass, box_area_fraction, peak_in_original, point_in_boxes
+from cxr_eval.eval.gradcam import (
+    GradCAM,
+    border_mass,
+    box_area_fraction,
+    peak_in_original,
+    point_in_boxes,
+    summarise_border_mass,
+)
 from cxr_eval.eval.metrics import sigmoid
+from cxr_eval.eval.operating_point import ORIGINAL, row_thresholds, uses_deviation
 from cxr_eval.model.dataset import CXRDataset
 from cxr_eval.model.nets import gradcam_layer, load_checkpoint
 from cxr_eval.model.train import pick_device
@@ -63,18 +71,23 @@ def run(params: dict, root: str | Path = ".") -> dict:
     ds = CXRDataset(resolve(params, "image_cache", root), frame["cache_row"], frame["label"], ckpt["image_size"],
                     train=False, seed=params["seed"])
     prob = sigmoid(frame["logit_clean"].to_numpy() / op["temperature"])
-    tp = np.flatnonzero((prob >= op["threshold_probability"]) & (frame["label"].to_numpy() == 1)
-                        & (frame["n_boxes"].to_numpy() > 0))
+    boxed_pos = (frame["label"].to_numpy() == 1) & (frame["n_boxes"].to_numpy() > 0)
+    tp = np.flatnonzero((prob >= row_thresholds(frame, op)) & boxed_pos)
+    tp_original = np.flatnonzero((prob >= row_thresholds(frame, op, ORIGINAL)) & boxed_pos)
     batch = max(1, params["eval"]["batch_size"] // 4)
 
-    hits, chance, borders = [], [], []
-    for i, cam in zip(tp, _cams(model, arch, ds, tp, device, batch), strict=True):
+    # One map per true positive of either rule; each rule is then scored on its own true positives.
+    union = np.union1d(tp, tp_original)
+    per_image = {}
+    for i, cam in zip(union, _cams(model, arch, ds, union, device, batch), strict=True):
         row = frame.iloc[int(i)]
         boxes = [list(b) for b in row["boxes"]]
         x, y = peak_in_original(cam, int(row["rows"]), int(row["cols"]))
-        hits.append(point_in_boxes(x, y, boxes))
-        chance.append(box_area_fraction(boxes, int(row["rows"]), int(row["cols"])))
-        borders.append(border_mass(cam))
+        per_image[int(i)] = (point_in_boxes(x, y, boxes), box_area_fraction(boxes, int(row["rows"]), int(row["cols"])),
+                             border_mass(cam))
+    hits = [per_image[int(i)][0] for i in tp]
+    chance = [per_image[int(i)][1] for i in tp]
+    borders = [per_image[int(i)][2] for i in tp]
 
     rng = np.random.default_rng(params["seed"])
     k = min(params["eval"]["gradcam_review_sample"], len(frame))
@@ -91,17 +104,29 @@ def run(params: dict, root: str | Path = ".") -> dict:
     if not sheet_path.exists():  # never overwrite a review the owner has already filled in
         pd.DataFrame(sheet).to_csv(sheet_path, index=False)
 
+    border_mean, empty_cams = summarise_border_mass(borders)
     result = {
         "selected_arch": arch,
         "true_positives_with_boxes": len(tp),
         "pointing_game_hit_rate": round(float(np.mean(hits)), 4) if hits else None,
         "pointing_game_chance_rate": round(float(np.mean(chance)), 4) if chance else None,
-        "border_cam_mass_mean": round(float(np.nanmean(borders)), 4) if borders else None,
+        # Mean over non-empty maps only; None if every map was empty. Empty maps still count as pointing-game
+        # misses (AC-9 is defined on all true positives with boxes), and their number is reported.
+        "border_cam_mass_mean": None if border_mean is None else round(border_mean, 4),
+        "empty_cams": empty_cams,
         "border_band_fraction_of_side": 0.125,
         "review_sample_size": int(k),
         "review_categories": REVIEW_CATEGORIES,
         "review_sheet": "reports/private/gradcam_review.csv (fill the 'category' column, then rerun `report`)",
     }
+    if uses_deviation(op):
+        hits0 = [per_image[int(i)][0] for i in tp_original]
+        chance0 = [per_image[int(i)][1] for i in tp_original]
+        result["original_rule"] = {
+            "true_positives_with_boxes": len(tp_original),
+            "pointing_game_hit_rate": round(float(np.mean(hits0)), 4) if hits0 else None,
+            "pointing_game_chance_rate": round(float(np.mean(chance0)), 4) if chance0 else None,
+        }
     write_json(result, root / "reports" / "eval" / "gradcam.json")
     return result
 
