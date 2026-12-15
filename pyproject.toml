@@ -22,3 +22,7 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Report templates are long prose lines; wrapping them hurts readability more than it helps.
+"src/cxr_eval/report/*.py" = ["E501"]

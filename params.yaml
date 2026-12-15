@@ -1,5 +1,7 @@
 # All tunable settings for the pipeline. DVC tracks changes to this file.
 seed: 42
+# Printed as a warning banner on REPORT.md and MODEL_CARD.md when non-empty (the smoke test sets it).
+run_label: ""
 
 paths:
   rsna_dir: data/raw/rsna            # Kaggle competition files (labels CSVs + stage_2_train_images/)
@@ -87,3 +89,8 @@ eval:
     robust_sensitivity_drop_max: 0.05
     robust_auroc_drop_max: 0.03
     pointing_game_min: 0.60
+
+failure:
+  small_opacity_percentile: 25   # "small" = box area below this percentile of test positives
+  low_contrast_percentile: 10    # "low contrast" = pixel std below this percentile of the test cohort
+  review_sheet_size: 40          # false negatives listed (most confident misses first) for manual review
