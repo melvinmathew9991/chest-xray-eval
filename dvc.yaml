@@ -1,0 +1,49 @@
+stages:
+  extract_metadata:
+    cmd: python -m cxr_eval.stages.extract_metadata
+    deps:
+      - src/cxr_eval/data/rsna.py
+      - src/cxr_eval/stages/extract_metadata.py
+      - data/raw/rsna/stage_2_train_labels.csv
+      - data/raw/rsna/stage_2_detailed_class_info.csv
+      - data/raw/rsna/stage_2_train_images
+    outs:
+      - data/interim/metadata.parquet
+    metrics:
+      - reports/data/metadata_summary.json:
+          cache: false
+
+  build_nih_map:
+    cmd: python -m cxr_eval.stages.build_nih_map
+    deps:
+      - src/cxr_eval/data/nih_mapping.py
+      - src/cxr_eval/stages/build_nih_map.py
+      - data/raw/nih
+    params:
+      - split.allow_fallback
+    outs:
+      - data/interim/nih_map.parquet
+    metrics:
+      - reports/data/nih_mapping_check.json:
+          cache: false
+
+  make_splits:
+    cmd: python -m cxr_eval.stages.make_splits
+    deps:
+      - src/cxr_eval/data/split.py
+      - src/cxr_eval/data/cohorts.py
+      - src/cxr_eval/stages/make_splits.py
+      - data/interim/metadata.parquet
+      - data/interim/nih_map.parquet
+    params:
+      - seed
+      - split
+      - cohorts
+    outs:
+      - data/processed/splits.parquet
+    metrics:
+      - reports/data/split_summary.json:
+          cache: false
+    plots:
+      - reports/data/test_subgroup_counts.csv:
+          cache: false
