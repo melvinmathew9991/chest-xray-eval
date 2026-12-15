@@ -11,13 +11,13 @@ A reproducible pipeline that trains a chest X-ray classifier on the RSNA Pneumon
 | 1 | Intended use and acceptance criteria | Done, locked 2026-12-08 |
 | 2 | Data and cohorts | Code done; awaiting first run on real data |
 | 3 | Data risk assessment | Code done; awaiting first run on real data |
-| 4 | Annotation quality | Not started |
+| 4 | Annotation quality | Code done; awaiting first run on real data |
 | 5 | Training and tuning | Not started |
 | 6 | Bench tests | Not started |
 | 7 | Failure modes and report | Not started |
 | 8 | Tests and CI | Not started |
 
-The acceptance criteria are in [`docs/ACCEPTANCE_CRITERIA.md`](docs/ACCEPTANCE_CRITERIA.md). They were committed before any training code. Sprint notes are in [`docs/SPRINT_LOG.md`](docs/SPRINT_LOG.md). Data risks and their handling are in [`docs/DATA_RISK_ASSESSMENT.md`](docs/DATA_RISK_ASSESSMENT.md).
+The acceptance criteria are in [`docs/ACCEPTANCE_CRITERIA.md`](docs/ACCEPTANCE_CRITERIA.md). They were committed before any training code. Sprint notes are in [`docs/SPRINT_LOG.md`](docs/SPRINT_LOG.md). Data risks and their handling are in [`docs/DATA_RISK_ASSESSMENT.md`](docs/DATA_RISK_ASSESSMENT.md); the label-agreement method is in [`docs/ANNOTATION_QUALITY.md`](docs/ANNOTATION_QUALITY.md).
 
 ## 1. Setup
 
@@ -65,6 +65,7 @@ DVC runs only the stages whose inputs changed. Current stages:
 | `build_nih_map` | `data/interim/nih_map.parquet`, `reports/data/nih_mapping_check.json` | Validates the RSNA→NIH mapping and cross-checks patient IDs against NIH's own file |
 | `image_stats` | `data/interim/image_stats.parquet` | Decodes every DICOM (parallel; `image_stats.workers` in `params.yaml`): pixel hash, size, bit depth, intensity stats |
 | `make_splits` | `data/processed/splits.parquet`, `reports/data/split_summary.json`, `reports/data/test_subgroup_counts.csv` | 70/15/15 split by real NIH patient (duplicate images joined into one group), leakage assertions, cohort flags |
+| `annotation_quality` | `reports/annotation/`, `reports/figures/annotation/`, `data/interim/annotation_agreement.parquet` | RSNA radiologist labels vs NIH text-mined labels: disagreement rate and Cohen's kappa with patient-bootstrap CIs, crosstab, subgroup breakdowns |
 | `assess_data_risk` | `reports/data/risk_assessment.json`, `reports/data/DATA_RISK_FINDINGS.md`, `reports/data/tables/`, `reports/figures/data/` | Class balance, missing values, age outliers, duplicates, view-position confounding, metadata-only baseline, image properties |
 
 If the mapping is missing or invalid, `build_nih_map` stops with an error. The pre-declared fallback (split by RSNA image ID) runs only if you set `split.allow_fallback: true` in `params.yaml`, and the summary then records `"fallback_used": true`.

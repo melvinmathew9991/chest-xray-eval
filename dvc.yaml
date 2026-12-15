@@ -78,3 +78,26 @@ stages:
           cache: false
       - reports/figures/data:
           cache: false
+
+  annotation_quality:
+    cmd: python -m cxr_eval.stages.annotation_quality
+    deps:
+      - src/cxr_eval/data/annotation.py
+      - src/cxr_eval/stats/bootstrap.py
+      - src/cxr_eval/stages/annotation_quality.py
+      - data/processed/splits.parquet
+      - data/raw/nih/Data_Entry_2017.csv
+    params:
+      - seed
+      - annotation
+    outs:
+      - data/interim/annotation_agreement.parquet
+      - reports/annotation/ANNOTATION_FINDINGS.md:
+          cache: false
+      - reports/annotation/tables:
+          cache: false
+      - reports/figures/annotation:
+          cache: false
+    metrics:
+      - reports/annotation/annotation_quality.json:
+          cache: false
