@@ -92,7 +92,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
     }
     out = root / "reports" / "failure"
     write_json(result, out / "failure_modes.json")
-    pd.DataFrame(rows).to_csv(out / "failure_tags.csv", index=False)
+    pd.DataFrame(rows).to_csv(out / "failure_tags.csv", index=False, lineterminator="\n")
 
     private = root / "reports" / "private" / "false_negatives"
     private.mkdir(parents=True, exist_ok=True)
@@ -100,7 +100,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
     sheet = review[["patientId", "logit_clean", *tag_cols]].assign(reviewer_cause="", notes="")
     sheet_path = private / "false_negative_review.csv"
     if not sheet_path.exists():
-        sheet.to_csv(sheet_path, index=False)
+        sheet.to_csv(sheet_path, index=False, lineterminator="\n")
     return result
 
 

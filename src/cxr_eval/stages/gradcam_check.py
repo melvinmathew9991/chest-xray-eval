@@ -102,7 +102,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
                       "notes": ""})
     sheet_path = root / "reports" / "private" / "gradcam_review.csv"
     if not sheet_path.exists():  # never overwrite a review the owner has already filled in
-        pd.DataFrame(sheet).to_csv(sheet_path, index=False)
+        pd.DataFrame(sheet).to_csv(sheet_path, index=False, lineterminator="\n")
 
     border_mean, empty_cams = summarise_border_mass(borders)
     result = {

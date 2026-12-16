@@ -177,16 +177,18 @@ def run(params: dict, root: str | Path = ".") -> dict:
     in_scope = frame[frame["view"].isin(cohorts["views"])]
     by_view = risk.prevalence_table(in_scope, ["view"])
     by_age_view = risk.prevalence_table(in_scope[in_scope["age_band"].notna()], ["age_band", "view"])
-    by_view.to_csv(tables / "prevalence_by_view.csv", index=False)
-    by_age_view.to_csv(tables / "prevalence_by_age_and_view.csv", index=False)
-    risk.intensity_by_view(in_scope).to_csv(tables / "intensity_by_view.csv", index=False)
-    risk.prevalence_table(frame, ["split", "rsna_class"]).to_csv(tables / "class_by_split.csv", index=False)
+    by_view.to_csv(tables / "prevalence_by_view.csv", index=False, lineterminator="\n")
+    by_age_view.to_csv(tables / "prevalence_by_age_and_view.csv", index=False, lineterminator="\n")
+    risk.intensity_by_view(in_scope).to_csv(tables / "intensity_by_view.csv", index=False, lineterminator="\n")
+    risk.prevalence_table(frame, ["split", "rsna_class"]).to_csv(
+        tables / "class_by_split.csv", index=False, lineterminator="\n")
 
     fig_prevalence_by_view(by_view, figures / "prevalence_by_view.png")
     fig_prevalence_by_age_and_view(by_age_view, figures / "prevalence_by_age_and_view.png")
-    fig_age_by_label(frame, figures / "age_by_label.png").to_csv(tables / "age_by_label.csv", index=False)
+    fig_age_by_label(frame, figures / "age_by_label.png").to_csv(
+        tables / "age_by_label.csv", index=False, lineterminator="\n")
 
-    (reports / "DATA_RISK_FINDINGS.md").write_text(findings_markdown(result), encoding="utf-8")
+    (reports / "DATA_RISK_FINDINGS.md").write_text(findings_markdown(result), encoding="utf-8", newline="\n")
     return result
 
 

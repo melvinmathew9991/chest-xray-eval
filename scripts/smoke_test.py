@@ -38,7 +38,7 @@ def main() -> int:
     make_synthetic(root / "data" / "raw", n_patients=args.patients, seed=0)
     params = smoke_params(load_params(REPO / "params.yaml"))
     params_path = root / "params_smoke.yaml"
-    params_path.write_text(yaml.safe_dump(params, sort_keys=False), encoding="utf-8")
+    params_path.write_text(yaml.safe_dump(params, sort_keys=False), encoding="utf-8", newline="\n")
 
     acceptance = run_all(params, root)
     print(f"smoke pipeline finished in {root}; verdict on noise images: {acceptance['primary_verdict']}")

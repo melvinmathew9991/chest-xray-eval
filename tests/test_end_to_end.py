@@ -60,3 +60,11 @@ def test_private_outputs_stay_private(smoke_run):
     assert not any(p.suffix == ".png" and "gradcam" in p.name for p in committed)
     gitignore = (ROOT / ".gitignore").read_text()
     assert "reports/private/" in gitignore
+
+
+def test_text_outputs_use_lf_line_endings(smoke_run):
+    # dvc.lock hashes exact bytes; CRLF written on Windows would not match a checkout with LF.
+    root, _ = smoke_run
+    text = [p for p in (root / "reports").rglob("*") if p.is_file() and p.suffix in {".json", ".csv", ".md"}]
+    assert text
+    assert [str(p.relative_to(root)) for p in text if b"\r\n" in p.read_bytes()] == []

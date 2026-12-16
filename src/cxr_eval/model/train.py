@@ -203,7 +203,7 @@ def train_model(arch: str, splits: pd.DataFrame, cache_index: pd.DataFrame, para
                "tracking": "mlflow" if tracker.mlflow else "none", "mlflow_run_id": tracker.run_id,
                "torch_version": torch.__version__, "history": history}
     history_path.parent.mkdir(parents=True, exist_ok=True)
-    history_path.write_text(json.dumps(summary, indent=2, default=float) + "\n", encoding="utf-8")
+    history_path.write_text(json.dumps(summary, indent=2, default=float) + "\n", encoding="utf-8", newline="\n")
     tracker.artifact(history_path)
     tracker.end()
     return summary

@@ -13,8 +13,8 @@ def run(params: dict, root: str | Path = ".") -> dict:
     root = Path(root)
     ctx = load_context(params, root)
     write_json(ctx["acceptance"], root / "reports" / "eval" / "acceptance.json")
-    (root / "reports" / "REPORT.md").write_text(render_report(ctx), encoding="utf-8")
-    (root / "reports" / "MODEL_CARD.md").write_text(render_model_card(ctx), encoding="utf-8")
+    (root / "reports" / "REPORT.md").write_text(render_report(ctx), encoding="utf-8", newline="\n")
+    (root / "reports" / "MODEL_CARD.md").write_text(render_model_card(ctx), encoding="utf-8", newline="\n")
     return ctx["acceptance"]
 
 

@@ -102,16 +102,16 @@ def run(params: dict, root: str | Path = ".") -> dict:
                                                                 cfg["n_boot"], params["seed"]),
             "crosstab": table.to_dict("split"),
         }
-        table.to_csv(tables / "crosstab.csv")
+        table.to_csv(tables / "crosstab.csv", lineterminator="\n")
         for by in ("split", "view", "sex", "age_band", "rsna_class"):
             ann.subgroup_rates(compared, by, "nih_pneumonia_like").to_csv(
-                tables / f"disagreement_by_{by}.csv", index=False)
+                tables / f"disagreement_by_{by}.csv", index=False, lineterminator="\n")
         fig_agreement_matrix(table, Path(root) / "reports" / "figures" / "annotation" / "agreement_matrix.png")
         compared[["patientId", "nih_category", "nih_pneumonia_like", "nih_pneumonia_strict",
                   "disagrees_primary"]].to_parquet(per_image_path, index=False)
 
     write_json(result, out_dir / "annotation_quality.json")
-    (out_dir / "ANNOTATION_FINDINGS.md").write_text(findings_markdown(result), encoding="utf-8")
+    (out_dir / "ANNOTATION_FINDINGS.md").write_text(findings_markdown(result), encoding="utf-8", newline="\n")
     return result
 
 

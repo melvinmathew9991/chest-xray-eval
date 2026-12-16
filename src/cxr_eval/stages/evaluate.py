@@ -150,17 +150,17 @@ def run(params: dict, root: str | Path = ".") -> dict:
     tables = out / "tables"
     tables.mkdir(parents=True, exist_ok=True)
     for name, curve in curves.items():
-        curve.to_csv(tables / f"roc_{name}.csv", index=False)
+        curve.to_csv(tables / f"roc_{name}.csv", index=False, lineterminator="\n")
     fig_roc(curves, (1 - overall["specificity"]["point"], overall["sensitivity"]["point"]), figs / "roc.png")
     raw_tab = m.reliability_table(y, m.sigmoid(frame["logit_clean"].to_numpy()), cfg["ece_bins"])
     scaled_tab = m.reliability_table(y, prob, cfg["ece_bins"])
     pd.DataFrame(raw_tab).assign(kind="raw").pipe(lambda d: pd.concat([d, pd.DataFrame(scaled_tab).assign(
-        kind="temperature_scaled")])).to_csv(tables / "reliability.csv", index=False)
+        kind="temperature_scaled")])).to_csv(tables / "reliability.csv", index=False, lineterminator="\n")
     fig_reliability(raw_tab, scaled_tab, figs / "reliability.png")
     fig_subgroups(groups, overall["sensitivity"]["point"], crit["subgroup_max_gap"], figs / "subgroup_sensitivity.png")
     pd.DataFrame([{k: (v["point"] if isinstance(v, dict) else v) for k, v in r.items()} for r in groups]).to_csv(
-        tables / "subgroups.csv", index=False)
-    pd.DataFrame(robust).to_csv(tables / "robustness.csv", index=False)
+        tables / "subgroups.csv", index=False, lineterminator="\n")
+    pd.DataFrame(robust).to_csv(tables / "robustness.csv", index=False, lineterminator="\n")
     return result
 
 

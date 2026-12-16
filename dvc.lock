@@ -18,8 +18,8 @@ stages:
       size: 1490034
     - path: src/cxr_eval/data/rsna.py
       hash: md5
-      md5: d752194cd6059afbefdcc5117e6be4e1
-      size: 4087
+      md5: be2bf5db212b5bb93667c4f597bcbe76
+      size: 3995
     - path: src/cxr_eval/stages/extract_metadata.py
       hash: md5
       md5: 99144d8612bb990ffddb165210cb8ef4
@@ -31,8 +31,8 @@ stages:
       size: 2087515
     - path: reports/data/metadata_summary.json
       hash: md5
-      md5: 58ab3a91c3f93a6eca934dc7d203e8a1
-      size: 333
+      md5: b67f25f7f3fc022bb33e6a81c8158d9a
+      size: 314
   build_nih_map:
     cmd: python -m cxr_eval.stages.build_nih_map
     deps:
@@ -43,8 +43,8 @@ stages:
       nfiles: 2
     - path: src/cxr_eval/data/nih_mapping.py
       hash: md5
-      md5: 31d117759e4eb50f8ed362cd35064a15
-      size: 5109
+      md5: 02c944bc9a8b9e18691a3dfc26a3c002
+      size: 5000
     - path: src/cxr_eval/stages/build_nih_map.py
       hash: md5
       md5: d7e4a2de476fc17bbbd6dbf4a23b8ea8
@@ -59,8 +59,8 @@ stages:
       size: 6925080
     - path: reports/data/nih_mapping_check.json
       hash: md5
-      md5: d91e3671ec9d678c22202a14a1120196
-      size: 208
+      md5: a36fd4fc9300bcca0ac96c3b1bcb01ee
+      size: 200
   image_stats:
     cmd: python -m cxr_eval.stages.image_stats
     deps:
@@ -71,8 +71,8 @@ stages:
       nfiles: 26684
     - path: src/cxr_eval/data/image_stats.py
       hash: md5
-      md5: 044b23fa15186cf5dd7ae80240374232
-      size: 1943
+      md5: 4f16d22e81ae4a88e331f6c224fae28f
+      size: 1893
     - path: src/cxr_eval/stages/image_stats.py
       hash: md5
       md5: 68654df88419a66fde78b9512f885c88
@@ -99,16 +99,16 @@ stages:
       size: 6925080
     - path: src/cxr_eval/data/cohorts.py
       hash: md5
-      md5: 11dcdd14bb8dbc977ba4552016d4c0e4
-      size: 2185
+      md5: 9c1ecbcd31b2d22ee448330eb757f2bb
+      size: 2126
     - path: src/cxr_eval/data/split.py
       hash: md5
-      md5: e37e5bd163414bfaa702c4fed4aefe3c
-      size: 2945
+      md5: d9769b750abe8f8441dda2bdd26fec99
+      size: 2869
     - path: src/cxr_eval/stages/make_splits.py
       hash: md5
-      md5: 369621f7d44050b9cd10bc372e97e1d6
-      size: 3198
+      md5: 194dc677b75e58510936e9234e1c65dc
+      size: 3219
     params:
       params.yaml:
         cohorts:
@@ -142,12 +142,12 @@ stages:
       size: 4550931
     - path: reports/data/split_summary.json
       hash: md5
-      md5: 377b206b9c68184bf20220e48abaf337
-      size: 1320
+      md5: 7521c5c2b91bddd26ba4451e43c7e76d
+      size: 1261
     - path: reports/data/test_subgroup_counts.csv
       hash: md5
-      md5: 551ef34f2b987e0815240197962eb760
-      size: 275
+      md5: 87e1574ae7f4886cc212133082fad247
+      size: 266
   assess_data_risk:
     cmd: python -m cxr_eval.stages.assess_data_risk
     deps:
@@ -161,12 +161,12 @@ stages:
       size: 4550931
     - path: src/cxr_eval/data/risk.py
       hash: md5
-      md5: 52af719d2cb79f9c9dea028d314f42b4
-      size: 6664
+      md5: c87d02afa1fd392497a32e7092334a0b
+      size: 6512
     - path: src/cxr_eval/stages/assess_data_risk.py
       hash: md5
-      md5: 39c292c793e5420338d3588673bb32a1
-      size: 9692
+      md5: fb532d704863313d652bd90a2df3bcd8
+      size: 9829
     - path: src/cxr_eval/viz.py
       hash: md5
       md5: ca6daf76c626a3cd77935e8b42969e66
@@ -193,16 +193,16 @@ stages:
     outs:
     - path: reports/data/DATA_RISK_FINDINGS.md
       hash: md5
-      md5: 6162cc97d7cdfbe22205e665ef411abb
-      size: 2095
+      md5: 66afa377b4c81a26bc5c437f527768c3
+      size: 2038
     - path: reports/data/risk_assessment.json
       hash: md5
-      md5: 639c432cd9f029fe35759d515b3e0439
-      size: 3514
+      md5: 45f93210e37acf333e0abb7369d755d3
+      size: 3338
     - path: reports/data/tables
       hash: md5
-      md5: 21f85e6edbaaf3f267080354ead9914a.dir
-      size: 1585
+      md5: 70cc7eb6b03c211c7d998a2be5173d3f.dir
+      size: 1519
       nfiles: 5
     - path: reports/figures/data
       hash: md5
@@ -222,12 +222,12 @@ stages:
       size: 7861152
     - path: src/cxr_eval/data/annotation.py
       hash: md5
-      md5: 096ea8261af3a908e50bfd246c6b6c15
-      size: 4240
+      md5: 61dc44c95642860ed710e00376a4b595
+      size: 4142
     - path: src/cxr_eval/stages/annotation_quality.py
       hash: md5
-      md5: f01df060c25577dfcf412a39db8dff08
-      size: 6901
+      md5: 103dd1e632f8ccb3e56e2aa80c64f99f
+      size: 6957
     - path: src/cxr_eval/stats/bootstrap.py
       hash: md5
       md5: 9a5cbcfdf0007e9d17e3dbccac43eba3
@@ -248,16 +248,16 @@ stages:
       size: 984674
     - path: reports/annotation/ANNOTATION_FINDINGS.md
       hash: md5
-      md5: b136fec34e9da418f8cec8467b6cfe39
-      size: 1511
+      md5: a68195b36ff344a1db5eb2d73507fb4c
+      size: 1470
     - path: reports/annotation/annotation_quality.json
       hash: md5
-      md5: 49b6a0792e51c87747a77fec06e592dc
-      size: 2150
+      md5: 6f0e9918e67634e324f3c5ff1dda1e69
+      size: 2044
     - path: reports/annotation/tables
       hash: md5
-      md5: bde211023f501b51e82be9b86f4fe921.dir
-      size: 723
+      md5: 58cfc7c4b20e516488a86752a3aa845a.dir
+      size: 700
       nfiles: 6
     - path: reports/figures/annotation
       hash: md5
@@ -278,8 +278,8 @@ stages:
       nfiles: 26684
     - path: src/cxr_eval/data/preprocess.py
       hash: md5
-      md5: f96fa45a1c71b1e11e722fa2f9d717cf
-      size: 2362
+      md5: 0f0db96a634720b14d36a4ad79ba9318
+      size: 2306
     - path: src/cxr_eval/stages/preprocess.py
       hash: md5
       md5: 26f6ca2940c8eed4ec63640f08dd6d46
@@ -315,8 +315,8 @@ stages:
       size: 4550931
     - path: src/cxr_eval/model
       hash: md5
-      md5: a8715e64b97a658df1526772cb215682.dir
-      size: 17281
+      md5: 73846ca26e40d780a783a76aee1a09e5.dir
+      size: 16973
       nfiles: 4
     - path: src/cxr_eval/stages/train_model.py
       hash: md5
@@ -358,8 +358,8 @@ stages:
       size: 28383347
     - path: reports/training/history_densenet121.json
       hash: md5
-      md5: b2eab724b09fdbc50e96e004e14dace6
-      size: 1251
+      md5: 220cf634d0bd271f90bf71a4b0f20cc4
+      size: 1200
   train@resnet50:
     cmd: python -m cxr_eval.stages.train_model --arch resnet50
     deps:
@@ -377,8 +377,8 @@ stages:
       size: 4550931
     - path: src/cxr_eval/model
       hash: md5
-      md5: a8715e64b97a658df1526772cb215682.dir
-      size: 17281
+      md5: 73846ca26e40d780a783a76aee1a09e5.dir
+      size: 16973
       nfiles: 4
     - path: src/cxr_eval/stages/train_model.py
       hash: md5
@@ -420,8 +420,8 @@ stages:
       size: 94340006
     - path: reports/training/history_resnet50.json
       hash: md5
-      md5: 9f5c322a8c6bc41f04bbf187bf5a36e2
-      size: 1597
+      md5: 20eb871568911b23af3f2d49d5b84480
+      size: 1532
   select_and_freeze:
     cmd: python -m cxr_eval.stages.select_and_freeze
     deps:
@@ -447,8 +447,8 @@ stages:
       size: 2643
     - path: src/cxr_eval/stages/select_and_freeze.py
       hash: md5
-      md5: 08cfa91d88e312ad68912bb56b0fec82
-      size: 3709
+      md5: 62ccea52f3fa3ec1104572f7bb890fab
+      size: 3634
     params:
       params.yaml:
         cohorts.views:
@@ -463,8 +463,8 @@ stages:
     outs:
     - path: reports/frozen/operating_point.json
       hash: md5
-      md5: f1c311af0eaf735859bf1598db753d38
-      size: 883
+      md5: 1a7a54b9d9e3dbf0faf4a195b660d792
+      size: 854
   predict_test:
     cmd: python -m cxr_eval.stages.predict_test
     deps:
@@ -482,12 +482,12 @@ stages:
       size: 94340006
     - path: reports/frozen/operating_point.json
       hash: md5
-      md5: f1c311af0eaf735859bf1598db753d38
-      size: 883
+      md5: 1a7a54b9d9e3dbf0faf4a195b660d792
+      size: 854
     - path: src/cxr_eval/model
       hash: md5
-      md5: a8715e64b97a658df1526772cb215682.dir
-      size: 17281
+      md5: 73846ca26e40d780a783a76aee1a09e5.dir
+      size: 16973
       nfiles: 4
     - path: src/cxr_eval/stages/predict_test.py
       hash: md5
@@ -521,17 +521,17 @@ stages:
       size: 218775
     - path: reports/frozen/operating_point.json
       hash: md5
-      md5: f1c311af0eaf735859bf1598db753d38
-      size: 883
+      md5: 1a7a54b9d9e3dbf0faf4a195b660d792
+      size: 854
     - path: src/cxr_eval/eval
       hash: md5
-      md5: 634040a71e62a9ac086a2ef19e46b190.dir
-      size: 16392
+      md5: a2315d2793dd6841d2b1219663e19aa0.dir
+      size: 16268
       nfiles: 5
     - path: src/cxr_eval/stages/evaluate.py
       hash: md5
-      md5: 7fb4a0317d4c80a1ca81ba96bc686d45
-      size: 9117
+      md5: b1a8278ee51d1c5d70caf742fc8d4aa4
+      size: 9025
     - path: src/cxr_eval/stats
       hash: md5
       md5: 4f902eff57e04d86a033a69528d55a82.dir
@@ -580,12 +580,12 @@ stages:
     outs:
     - path: reports/eval/evaluation.json
       hash: md5
-      md5: 8639c2d56c8f7562982437ab8cbf02cc
-      size: 16104
+      md5: d220965b0d095ab7975cdd49294d5d03
+      size: 15436
     - path: reports/eval/tables
       hash: md5
-      md5: 17d97c58c8dcb2bacc9ee83427414e63.dir
-      size: 181394
+      md5: 509cf7b0b6e670a6893ba7b4cab5a5ce.dir
+      size: 178307
       nfiles: 5
     - path: reports/figures/eval
       hash: md5
@@ -613,8 +613,8 @@ stages:
       size: 94340006
     - path: reports/frozen/operating_point.json
       hash: md5
-      md5: f1c311af0eaf735859bf1598db753d38
-      size: 883
+      md5: 1a7a54b9d9e3dbf0faf4a195b660d792
+      size: 854
     - path: src/cxr_eval/eval/gradcam.py
       hash: md5
       md5: b27476a2bce93327db898352b007dd9a
@@ -625,16 +625,16 @@ stages:
       size: 2643
     - path: src/cxr_eval/stages/gradcam_check.py
       hash: md5
-      md5: d08a9cdf04d16523d994a9f6bfd81058
-      size: 6429
+      md5: 7f246e8c274ffefc05d4a86dbeb20adc
+      size: 6308
     params:
       params.yaml:
         eval.gradcam_review_sample: 50
     outs:
     - path: reports/eval/gradcam.json
       hash: md5
-      md5: 39a3500fabfee59c11d84c27e38c31ec
-      size: 658
+      md5: c49611ec668b8b3ca429ad3622923189
+      size: 635
   failure_modes:
     cmd: python -m cxr_eval.stages.failure_modes
     deps:
@@ -656,16 +656,16 @@ stages:
       size: 218775
     - path: reports/frozen/operating_point.json
       hash: md5
-      md5: f1c311af0eaf735859bf1598db753d38
-      size: 883
+      md5: 1a7a54b9d9e3dbf0faf4a195b660d792
+      size: 854
     - path: src/cxr_eval/eval/operating_point.py
       hash: md5
       md5: 5b4634e78e26141999f9964736e10d04
       size: 2643
     - path: src/cxr_eval/stages/failure_modes.py
       hash: md5
-      md5: 03ea7ff58dd7faaed5fa9241233fba20
-      size: 5397
+      md5: 0c7c7d6a991c0353dd7b7cbdee491ba3
+      size: 5325
     params:
       params.yaml:
         failure:
@@ -675,47 +675,47 @@ stages:
     outs:
     - path: reports/failure/failure_modes.json
       hash: md5
-      md5: 647395a1cc074758fb88bb50c25bbc33
-      size: 1703
+      md5: e97badcc1d0d6441de3a289c4ae19c0f
+      size: 1646
     - path: reports/failure/failure_tags.csv
       hash: md5
-      md5: 0a089b9f758ce92563447e7fecc2197e
-      size: 622
+      md5: aa37933b50ecdbdec003bf24aaeb2f53
+      size: 615
   report:
     cmd: python -m cxr_eval.stages.report
     deps:
     - path: reports/annotation/annotation_quality.json
       hash: md5
-      md5: 49b6a0792e51c87747a77fec06e592dc
-      size: 2150
+      md5: 6f0e9918e67634e324f3c5ff1dda1e69
+      size: 2044
     - path: reports/data/risk_assessment.json
       hash: md5
-      md5: 639c432cd9f029fe35759d515b3e0439
-      size: 3514
+      md5: 45f93210e37acf333e0abb7369d755d3
+      size: 3338
     - path: reports/data/split_summary.json
       hash: md5
-      md5: 377b206b9c68184bf20220e48abaf337
-      size: 1320
+      md5: 7521c5c2b91bddd26ba4451e43c7e76d
+      size: 1261
     - path: reports/eval/evaluation.json
       hash: md5
-      md5: 8639c2d56c8f7562982437ab8cbf02cc
-      size: 16104
+      md5: d220965b0d095ab7975cdd49294d5d03
+      size: 15436
     - path: reports/eval/gradcam.json
       hash: md5
-      md5: 39a3500fabfee59c11d84c27e38c31ec
-      size: 658
+      md5: c49611ec668b8b3ca429ad3622923189
+      size: 635
     - path: reports/failure/failure_modes.json
       hash: md5
-      md5: 647395a1cc074758fb88bb50c25bbc33
-      size: 1703
+      md5: e97badcc1d0d6441de3a289c4ae19c0f
+      size: 1646
     - path: reports/frozen/operating_point.json
       hash: md5
-      md5: f1c311af0eaf735859bf1598db753d38
-      size: 883
+      md5: 1a7a54b9d9e3dbf0faf4a195b660d792
+      size: 854
     - path: reports/training
       hash: md5
-      md5: 6e8eaac58d3d98cfe783851b603fe776.dir
-      size: 2848
+      md5: a0421f5189d70b3b194b4fa33a3de2e0.dir
+      size: 2732
       nfiles: 2
     - path: src/cxr_eval/report
       hash: md5
@@ -724,8 +724,8 @@ stages:
       nfiles: 4
     - path: src/cxr_eval/stages/report.py
       hash: md5
-      md5: bf3db37f891151d60e2525d4dfda308d
-      size: 1176
+      md5: a2267bfbeac3fb6783e9d6dbaadeab5f
+      size: 1172
     params:
       params.yaml:
         eval.criteria:
@@ -742,13 +742,13 @@ stages:
     outs:
     - path: reports/MODEL_CARD.md
       hash: md5
-      md5: bb77ba8d10b2c95172fa36480dfa0b5f
-      size: 2074
+      md5: 1be82914238adbc649d07fbfb1453f53
+      size: 2039
     - path: reports/REPORT.md
       hash: md5
-      md5: 191c20fba8a78d162747631c97a2670d
-      size: 9456
+      md5: a80ca2ef313c0e787467d6fad1303969
+      size: 9342
     - path: reports/eval/acceptance.json
       hash: md5
-      md5: fb5550ad6aa89a8e7ef768601907d32b
-      size: 4868
+      md5: a5c1983d6ac0201e6f57473d59b4f7c9
+      size: 4713
