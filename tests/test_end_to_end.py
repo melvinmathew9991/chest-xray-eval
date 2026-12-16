@@ -3,6 +3,7 @@ the report is generated from outputs only and passes the verifier."""
 
 from __future__ import annotations
 
+import ast
 import json
 import subprocess
 import sys
@@ -70,14 +71,41 @@ def test_text_outputs_use_lf_line_endings(smoke_run):
     assert [str(p.relative_to(root)) for p in text if b"\r\n" in p.read_bytes()] == []
 
 
-def test_stages_list_shared_helpers_as_dvc_deps():
-    # A stage that imports cxr_eval.stages.common must be invalidated when that file changes.
+def _module_file(name: str) -> Path | None:
+    base = ROOT / "src" / Path(*name.split("."))
+    for candidate in (base.with_suffix(".py"), base / "__init__.py"):
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def _imported_files(path: Path, seen: set[Path]) -> set[Path]:
+    """Project source files imported by path, directly or through other project modules."""
+    if path in seen:
+        return seen
+    seen.add(path)
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        names: list[str] = []
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith("cxr_eval"):
+            names = [node.module] + [f"{node.module}.{alias.name}" for alias in node.names]
+        elif isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names if alias.name.startswith("cxr_eval")]
+        for name in names:
+            if (found := _module_file(name)) is not None:
+                _imported_files(found, seen)
+    return seen
+
+
+def test_stages_list_every_imported_module_as_dvc_dep():
+    # A stage must be invalidated when any project file its code imports changes.
     stages = yaml.safe_load((ROOT / "dvc.yaml").read_text(encoding="utf-8"))["stages"]
     missing = []
     for name, stage in stages.items():
         stage = stage.get("do", stage)
-        module = stage["cmd"].split("-m ")[1].split()[0]
-        source = (ROOT / "src" / Path(*module.split("."))).with_suffix(".py").read_text(encoding="utf-8")
-        if "cxr_eval.stages.common" in source and "src/cxr_eval/stages/common.py" not in stage["deps"]:
-            missing.append(name)
+        module = _module_file(stage["cmd"].split("-m ")[1].split()[0])
+        for path in _imported_files(module, set()):
+            rel = path.relative_to(ROOT).as_posix()
+            covered = any(rel == dep or rel.startswith(dep.rstrip("/") + "/") for dep in stage["deps"])
+            if path.name != "__init__.py" and not covered:
+                missing.append(f"{name}: {rel}")
     assert missing == []
