@@ -576,6 +576,14 @@ stages:
       hash: md5
       md5: 6ecf75c56f2efe7ed7db0ad410b227a1
       size: 1748762752
+    - path: data/processed/image_cache_index.parquet
+      hash: md5
+      md5: 5d277d11e0a9f6e342a0201a38d9f840
+      size: 1123732
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
     - path: models/densenet121/best.pt
       hash: md5
       md5: a216418419fc1f373df03a4659b61728
@@ -611,10 +619,16 @@ stages:
       size: 1645
     params:
       params.yaml:
+        eval.batch_size: 64
         eval.contrast_factors:
         - 0.8
         - 1.2
         eval.noise_sigma: 0.05
+        seed: 42
+        train.amp: true
+        train.archs:
+        - densenet121
+        - resnet50
     outs:
     - path: data/processed/predictions/test_densenet121.parquet
       hash: md5
@@ -635,6 +649,10 @@ stages:
       hash: md5
       md5: b765d4fc9ba7c3ef7195c21e3488dd03
       size: 218775
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
     - path: reports/frozen/operating_point.json
       hash: md5
       md5: 1a7a54b9d9e3dbf0faf4a195b660d792
@@ -729,6 +747,7 @@ stages:
             robust_sensitivity_drop_max: 0.05
             robust_auroc_drop_max: 0.03
             pointing_game_min: 0.6
+        seed: 42
     outs:
     - path: reports/eval/evaluation.json
       hash: md5
@@ -747,6 +766,14 @@ stages:
   gradcam_check:
     cmd: python -m cxr_eval.stages.gradcam_check
     deps:
+    - path: data/processed/image_cache.npy
+      hash: md5
+      md5: 6ecf75c56f2efe7ed7db0ad410b227a1
+      size: 1748762752
+    - path: data/processed/image_cache_index.parquet
+      hash: md5
+      md5: 5d277d11e0a9f6e342a0201a38d9f840
+      size: 1123732
     - path: data/processed/predictions/test_densenet121.parquet
       hash: md5
       md5: fcfa1f59ab57ddaaf5674e190f7cfa3a
@@ -755,6 +782,10 @@ stages:
       hash: md5
       md5: b765d4fc9ba7c3ef7195c21e3488dd03
       size: 218775
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
     - path: models/densenet121/best.pt
       hash: md5
       md5: a216418419fc1f373df03a4659b61728
@@ -833,7 +864,9 @@ stages:
       size: 1188
     params:
       params.yaml:
+        eval.batch_size: 64
         eval.gradcam_review_sample: 50
+        seed: 42
     outs:
     - path: reports/eval/gradcam.json
       hash: md5
@@ -858,6 +891,10 @@ stages:
       hash: md5
       md5: b765d4fc9ba7c3ef7195c21e3488dd03
       size: 218775
+    - path: data/processed/splits.parquet
+      hash: md5
+      md5: 1c0872b2a773279aec31a497622bf993
+      size: 4550931
     - path: reports/frozen/operating_point.json
       hash: md5
       md5: 1a7a54b9d9e3dbf0faf4a195b660d792
@@ -948,6 +985,10 @@ stages:
       hash: md5
       md5: 6f0e9918e67634e324f3c5ff1dda1e69
       size: 2044
+    - path: reports/data/nih_mapping_check.json
+      hash: md5
+      md5: a36fd4fc9300bcca0ac96c3b1bcb01ee
+      size: 200
     - path: reports/data/risk_assessment.json
       hash: md5
       md5: 45f93210e37acf333e0abb7369d755d3
@@ -1012,6 +1053,8 @@ stages:
       size: 1172
     params:
       params.yaml:
+        cohorts.min_neg_for_evaluable: 50
+        cohorts.min_pos_for_evaluable: 50
         eval.criteria:
           sensitivity_min: 0.85
           sensitivity_ci_lower_min: 0.8
@@ -1022,12 +1065,22 @@ stages:
           robust_sensitivity_drop_max: 0.05
           robust_auroc_drop_max: 0.03
           pointing_game_min: 0.6
+        eval.n_boot: 2000
         eval.noise_sigma: 0.05
+        eval.target_specificity: 0.7
         report:
           prior_test_runs:
           - reports/runs/v1-baseline
           - reports/runs/v2
         run_label: ''
+        seed: 42
+        train.archs:
+        - densenet121
+        - resnet50
+        train.epochs: 15
+        train.image_size: 224
+        train.lr: 0.0001
+        train.pretrained: true
     outs:
     - path: reports/MODEL_CARD.md
       hash: md5

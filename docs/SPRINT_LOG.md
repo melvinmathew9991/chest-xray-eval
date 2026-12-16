@@ -283,3 +283,16 @@
 - `dvc repro report`: **only the report stage ran.** `acceptance.json` is byte-identical; no number, verdict or criterion changed, nothing was retrained and the test split was not scored again. Every v1/v2 figure in the report is read from `reports/runs/`.
 - Checks: `ruff` clean, 68 tests pass, `verify_report.py` passes, `dvc status` up to date.
 
+## Sprint 17: Every file and setting a stage reads is a pipeline dependency (2026-12-16)
+
+**Why**
+- Sprint 14 made every imported source file a dependency, but not the data files and `params.yaml` settings the stages read. A project audit found stages reading files they did not declare (for example `splits.parquet` in four stages), so a change to them would not have marked the stage out of date.
+
+**Done**
+- The end-to-end smoke run now records, per stage, every project file read (Python audit events, plus `pandas.read_parquet`) and every `params.yaml` key read. Two new tests compare this with `dvc.yaml`: every file read must be a declared dependency or output, and every key read must be a declared param. They failed before the fix with 8 missing files and 19 missing settings.
+- `dvc.yaml` now declares them: `splits.parquet` in predict_test, evaluate, gradcam_check and failure_modes; the image cache and its index in predict_test and gradcam_check; `nih_mapping_check.json` in report; and the settings `seed`, `train.archs`, `train.amp`, `eval.batch_size` (predict_test), `seed` (evaluate), `seed`, `eval.batch_size` (gradcam_check) and ten training and evaluation settings the report prints.
+- Explicit exceptions, with reasons in the test: worker counts (`image_stats.workers`, `train.num_workers`) set how many processes run, not what they compute; the private review sheets stay outside the pipeline (rerun the report with `--force`).
+- `pipeline.py` runs stages from one named list; a new test checks that its order matches `dvc.yaml`, so the in-process runner and DVC cannot drift apart.
+- `dvc commit` recorded the new dependencies; **no stage was rerun**. In `dvc.lock`, 25 entries were added and none changed. Each new data dependency has the same hash as the output its producing stage recorded, so the stages ran with exactly these files.
+- Checks: `ruff` clean, 71 tests pass, `verify_report.py` passes, `dvc status` up to date.
+

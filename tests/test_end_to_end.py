@@ -17,17 +17,22 @@ from cxr_eval.pipeline import run_all
 from cxr_eval.smoke import smoke_params
 
 ROOT = Path(__file__).resolve().parents[1]
+ACCESS: dict = {}  # stage name -> files and params.yaml keys it read during the smoke run
 
 
 @pytest.fixture(scope="module")
 def smoke_run(tmp_path_factory):
     from make_synthetic import make_synthetic
+    from stage_access import StageAccess
 
     root = tmp_path_factory.mktemp("e2e")
     make_synthetic(root / "data" / "raw", n_patients=200, seed=1)
     params = smoke_params(load_params(ROOT / "params.yaml"))
     (root / "params_smoke.yaml").write_text(yaml.safe_dump(params), encoding="utf-8")
-    return root, run_all(params, root)
+    access = StageAccess(root)
+    acceptance = run_all(params, root, stage_hook=access)
+    ACCESS.update(files=access.files, params=access.params)
+    return root, acceptance
 
 
 def test_every_criterion_has_a_status(smoke_run):
@@ -112,3 +117,71 @@ def test_stages_list_every_imported_module_as_dvc_dep():
             if path.name != "__init__.py" and not covered:
                 missing.append(f"{name}: {rel}")
     assert missing == []
+
+
+def _dvc_stages() -> dict[str, dict]:
+    """dvc.yaml stages with foreach expanded (train -> train@densenet121, train@resnet50)."""
+    stages = yaml.safe_load((ROOT / "dvc.yaml").read_text(encoding="utf-8"))["stages"]
+    archs = load_params(ROOT / "params.yaml")["train"]["archs"]
+    out = {}
+    for name, stage in stages.items():
+        if "foreach" in stage:
+            assert stage["foreach"] == "${train.archs}", "only the train.archs foreach is expanded here"
+            for arch in archs:
+                out[f"{name}@{arch}"] = yaml.safe_load(yaml.safe_dump(stage["do"]).replace("${item}", arch))
+        else:
+            out[name] = stage
+    return out
+
+
+def _paths(entries: list) -> list[str]:
+    """Plain paths of a deps/outs/metrics/plots list (entries may be 'path' or {'path': options})."""
+    return [e if isinstance(e, str) else next(iter(e)) for e in entries]
+
+
+def _covers(declared: str, path: str) -> bool:
+    return path == declared or path.startswith(declared.rstrip("/") + "/")
+
+
+# Inputs read on purpose without being a DVC dependency, with the reason.
+UNDECLARED_READS = {
+    # Owner-filled review sheets (git-ignored, derived from patient images); README: rerun with --force.
+    "report": ("reports/private/",),
+}
+
+
+def test_pipeline_runs_stages_in_dvc_yaml_order():
+    from cxr_eval.pipeline import stage_calls
+
+    params = load_params(ROOT / "params.yaml")
+    assert [name for name, _ in stage_calls(params)] == list(_dvc_stages())
+
+
+def test_stages_declare_every_file_they_read(smoke_run):
+    missing = []
+    for name, stage in _dvc_stages().items():
+        declared = _paths(stage.get("deps", []))
+        own = _paths(stage.get("outs", []) + stage.get("metrics", []) + stage.get("plots", []))
+        for path in sorted(ACCESS["files"][name]):
+            parent_of_dep = any(_covers(path, d) for d in declared)  # listing a folder that holds a dependency
+            allowed = any(path.startswith(prefix) for prefix in UNDECLARED_READS.get(name, ()))
+            if not (any(_covers(d, path) for d in declared + own) or parent_of_dep or allowed):
+                missing.append(f"{name}: {path}")
+    assert missing == [], "not in dvc.yaml deps:\n" + "\n".join(missing)
+
+
+# Params read without being a DVC dependency, with the reason. Worker counts set how many processes run, not what
+# they compute (augmentation and noise are seeded per image), so changing them must not invalidate results.
+UNDECLARED_PARAMS = {"image_stats.workers", "train.num_workers"}
+
+
+def test_stages_declare_every_param_they_read(smoke_run):
+    # `paths.*` is not a param dependency: the files those keys point at are checked above.
+    missing = []
+    for name, stage in _dvc_stages().items():
+        declared = stage.get("params", [])
+        for key in sorted(ACCESS["params"][name] - UNDECLARED_PARAMS):
+            if not key.startswith("paths.") and not any(key == d or key.startswith(d + ".") for d in declared):
+                missing.append(f"{name}: {key}")
+    assert missing == [], "not in dvc.yaml params:\n" + "\n".join(missing)
+
