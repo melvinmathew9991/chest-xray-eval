@@ -179,3 +179,23 @@
 - `ANNOTATION_QUALITY.md`: status of the real-data run.
 - Report generator: the limitations no longer say "criteria were not changed after results" when D-1 is active; robustness lines show specificity; a large specificity drop under a perturbation is listed as a limitation.
 - Notebook: original-rule verdicts, frozen thresholds, and a comparison of the saved runs.
+
+## Final result decision (2026-12-14)
+
+- The owner accepted v3 with D-1 as the final result. A 512 px input run was not done: the test split had already been scored for v1–v3, and a higher resolution is unlikely to close the PA/AP gap on its own. It is listed as future work in the report limitations and the README.
+
+## Sprint 10: Release v1.0.0 (2026-12-15)
+
+**Done**
+- The real-runs work is kept as nine reviewable commits (sprint 9): augmentation fix, worker settings, dependency pins, training options, empty Grad-CAM fix, D-1, run records, documentation, aggregate data summaries. Each passes lint and tests on its own.
+- Published to GitHub. Each sprint was merged into `main` through its own pull request (#1–#10), in order, with merge commits, so the commit that locks the acceptance criteria stays ahead of all data and training code in `main`'s history.
+- README: test count 58 → 59, and the test runtime corrected to the measured value.
+- `main` tagged `v1.0.0`, with release notes stating the result, the unmet criteria under each rule, and the limitations.
+
+**Release checks**
+- Fresh clone with a clean Python 3.11 environment and the pinned requirements: `ruff` clean, 59 tests pass, smoke run and report verification pass.
+- Real outputs: `verify_report.py` passes and `dvc status` is up to date; every result in the README matches `reports/eval/evaluation.json`.
+- CI: first GitHub Actions run once `ci.yml` reached `main` (after #8), then on #9 and #10 before merge; all green. The tests take 28 s on the CI runner and about 2 minutes on the Windows laptop.
+
+**Open (optional)**
+- Manual Grad-CAM and false-negative review sheets (`reports/private/`), then `dvc repro report --force` (sprint 11).
