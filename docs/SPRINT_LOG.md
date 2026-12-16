@@ -216,4 +216,20 @@
 - After the change: `ruff` clean, 60 tests pass, `verify_report.py` passes, `dvc status` up to date.
 
 **Note on line endings (Windows)**
-- The hashes in `dvc.lock` are of the exact bytes on disk when the pipeline ran, which mix LF and CRLF line endings. A checkout with Git's `core.autocrlf=true` rewrites line endings, so `dvc status` then reports stages as changed although the content is identical. The hashes match once each file has its original line endings.
+- The hashes in `dvc.lock` are of the exact bytes on disk when the pipeline ran, which mix LF and CRLF line endings. A checkout with Git's `core.autocrlf=true` rewrites line endings, so `dvc status` then reports stages as changed although the content is identical. The hashes match once each file has its original line endings. Fixed in sprint 12.
+
+## Sprint 12: LF line endings everywhere (2026-12-16)
+
+**Why**
+- `dvc.lock` hashes exact bytes. The real runs wrote CRLF on Windows (Python text mode and pandas use the platform line ending), while Git stores LF and rewrites line endings on checkout. A fresh clone, a branch switch or `git reset --hard` therefore made `dvc status` report stages as changed although nothing had.
+
+**Done**
+- `.gitattributes`: all text files are stored and checked out with LF on every system, whatever `core.autocrlf` says; images and data files are marked binary.
+- All JSON, CSV and Markdown writers in the pipeline write LF (`newline="\n"`, `lineterminator="\n"`). New end-to-end test: no text output under `reports/` contains CRLF (61 tests). It fails on Windows without the fix.
+- The working files were converted to LF and the hashes recorded again with `dvc commit`. **No stage was rerun**, nothing was retrained and the test split was not scored again.
+
+**Checks on the re-hash**
+- Every file and folder whose hash changed in the first step was checked: converted back to its original line endings, it matches its old hash exactly, so the contents are unchanged. 50 hashes changed; stage commands, parameters and every model, prediction, image-cache, raw-data and figure hash are unchanged.
+- In the second step only code hashes changed (the writers); the existing outputs are byte-identical to what the new code writes.
+- After both steps: `ruff` clean, 61 tests pass, `verify_report.py` passes, `dvc status` up to date. A fresh clone with `core.autocrlf=true` checks out every text file with LF.
+- The `v1.0.0` tag keeps the original `dvc.lock`; the results are the same.
