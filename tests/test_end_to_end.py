@@ -68,3 +68,16 @@ def test_text_outputs_use_lf_line_endings(smoke_run):
     text = [p for p in (root / "reports").rglob("*") if p.is_file() and p.suffix in {".json", ".csv", ".md"}]
     assert text
     assert [str(p.relative_to(root)) for p in text if b"\r\n" in p.read_bytes()] == []
+
+
+def test_stages_list_shared_helpers_as_dvc_deps():
+    # A stage that imports cxr_eval.stages.common must be invalidated when that file changes.
+    stages = yaml.safe_load((ROOT / "dvc.yaml").read_text(encoding="utf-8"))["stages"]
+    missing = []
+    for name, stage in stages.items():
+        stage = stage.get("do", stage)
+        module = stage["cmd"].split("-m ")[1].split()[0]
+        source = (ROOT / "src" / Path(*module.split("."))).with_suffix(".py").read_text(encoding="utf-8")
+        if "cxr_eval.stages.common" in source and "src/cxr_eval/stages/common.py" not in stage["deps"]:
+            missing.append(name)
+    assert missing == []

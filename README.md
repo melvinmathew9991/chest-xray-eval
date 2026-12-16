@@ -48,7 +48,7 @@ pip install -r requirements.txt
 pip install -e .
 
 python -c "import torch; print(torch.cuda.is_available())"   # must print True for GPU training
-pytest                                                      # 61 tests on synthetic data, ~2 min on a laptop CPU
+pytest                                                      # 62 tests on synthetic data, ~2 min on a laptop CPU
 python scripts/smoke_test.py                                # whole pipeline on synthetic data + report check
 ```
 
@@ -145,7 +145,7 @@ src/cxr_eval/
   pipeline.py, smoke.py, viz.py, config.py
 scripts/      download_data, inspect_mapping, smoke_test, verify_report
 notebooks/    01_explore_results.ipynb (reads the outputs only; needs `pip install jupyter`)
-tests/        61 tests + synthetic DICOM fixture
+tests/        62 tests + synthetic DICOM fixture
 docs/         acceptance criteria, data risks, annotation method, sprint log
 configs/      Azure ML job (unused)
 ```

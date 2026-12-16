@@ -233,3 +233,14 @@
 - In the second step only code hashes changed (the writers); the existing outputs are byte-identical to what the new code writes.
 - After both steps: `ruff` clean, 61 tests pass, `verify_report.py` passes, `dvc status` up to date. A fresh clone with `core.autocrlf=true` checks out every text file with LF.
 - The `v1.0.0` tag keeps the original `dvc.lock`; the results are the same.
+
+## Sprint 13: Shared helper listed as a pipeline dependency (2026-12-16)
+
+**Why**
+- `src/cxr_eval/stages/common.py` (`write_json`, `ensure_parent`) is imported by 11 stages but was not listed in their `dvc.yaml` dependencies, so a change to it did not make those stages out of date.
+
+**Done**
+- `dvc.yaml`: `common.py` added to the dependencies of extract_metadata, build_nih_map, image_stats, make_splits, assess_data_risk, annotation_quality, select_and_freeze, evaluate, gradcam_check, failure_modes and report.
+- `dvc commit` recorded the new dependency; **no stage was rerun**. In `dvc.lock` only the 11 new entries were added; no existing hash, command or parameter changed.
+- New test: every stage whose module imports `cxr_eval.stages.common` lists it as a dependency (62 tests). It fails without the fix.
+- Checks: `ruff` clean, 62 tests pass, `verify_report.py` passes, `dvc status` up to date.
