@@ -63,6 +63,16 @@ def test_report_is_labelled_and_verifies(smoke_run):
     assert result.returncode == 0, result.stdout
 
 
+def test_rendered_documents_have_no_template_leftovers(smoke_run):
+    """A missing f-prefix or a raw dict shows up as braces in the text; verify_report cannot catch it, because it
+    re-renders the same template."""
+    root, _ = smoke_run
+    for name in ("REPORT.md", "MODEL_CARD.md"):
+        text = (root / "reports" / name).read_text(encoding="utf-8")
+        leftovers = [line for line in text.splitlines() if "{" in line or "}" in line]
+        assert not leftovers, f"{name}: " + " | ".join(leftovers)
+
+
 def test_private_outputs_stay_private(smoke_run):
     root, _ = smoke_run
     committed = [p for p in (root / "reports").rglob("*") if p.is_file() and "private" not in p.parts]

@@ -337,6 +337,9 @@ stages:
       - eval.n_boot
       - eval.target_specificity
       - eval.noise_sigma
+      - cohorts.min_age
+      - cohorts.max_age
+      - cohorts.views
       - cohorts.min_pos_for_evaluable
       - cohorts.min_neg_for_evaluable
       - report

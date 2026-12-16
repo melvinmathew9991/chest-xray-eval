@@ -145,6 +145,77 @@ def _threshold_text(op: dict) -> str:
             + f"; original single threshold {f(op['threshold_probability'], 4)}")
 
 
+def _view_threshold_ratio(op: dict | None) -> tuple[str, float] | None:
+    """For the per-view rule: ('AP ≥ 0.4036 vs PA ≥ 0.0504', ratio of the highest to the lowest threshold)."""
+    by_view = (op or {}).get("threshold_by_view") if (op or {}).get("threshold_mode") == "per_view" else None
+    if not by_view or len(by_view) < 2 or min(by_view.values()) <= 0:
+        return None
+    hi, lo = max(by_view, key=by_view.get), min(by_view, key=by_view.get)
+    return f"{hi} ≥ {f(by_view[hi], 4)} vs {lo} ≥ {f(by_view[lo], 4)}", by_view[hi] / by_view[lo]
+
+
+def _view_tag_caveat(op: dict | None) -> str | None:
+    """Deviation D-1 needs a correct view label for every image at use; say so, with the size of the threshold gap."""
+    vt = _view_threshold_ratio(op)
+    if vt is None:
+        return None
+    text, ratio = vt
+    return (f"The per-view rule (deviation D-1) needs a correct view label (PA/AP, from the DICOM header) for every image "
+            f"at use: the thresholds differ about {ratio:.0f}-fold ({text}), so a wrong label applies the wrong threshold, "
+            "and an image without a valid label cannot be scored.")
+
+
+def predictive_values(sens: float, spec: float, prevalence: float) -> tuple[float, float]:
+    """(PPV, NPV) at a given prevalence, by Bayes' rule from sensitivity and specificity."""
+    tp, fp = sens * prevalence, (1 - spec) * (1 - prevalence)
+    tn, fn = spec * (1 - prevalence), (1 - sens) * prevalence
+    return tp / (tp + fp), tn / (tn + fn)
+
+
+def _predictive_text(o: dict, prevalences: list[float]) -> str:
+    """Measured PPV/NPV at the test prevalence, then PPV/NPV at the illustrative prevalences in params."""
+    text = (f"At the test prevalence ({f(o['positives'] / o['n'])}): PPV {ci(o['ppv'])}, NPV {ci(o['npv'])}."
+            if "ppv" in o else "")
+    if prevalences:
+        sens, spec = o["sensitivity"]["point"], o["specificity"]["point"]
+        parts = []
+        for prev in prevalences:
+            ppv, npv = predictive_values(sens, spec, prev)
+            parts.append(f"at {prev:.0%}: PPV {f(ppv)}, NPV {f(npv)}")
+        text += (" With the same sensitivity and specificity at an assumed worklist prevalence (Bayes' rule, "
+                 "illustrative): " + "; ".join(parts) + ".")
+    return text.strip()
+
+
+def _gap_ci(g: dict, key: str) -> str:
+    """'-0.029 (-0.081–0.020)' when the paired CI is present, else the point gap."""
+    lo, hi = g.get(f"{key}_ci_lower"), g.get(f"{key}_ci_upper")
+    if lo is None or hi is None:
+        return f"{g[key]:+.3f}"
+    return f"{g[key]:+.3f} ({lo:+.3f} to {hi:+.3f})"
+
+
+def _unsettled_checks(ev: dict, crit: dict) -> list[str]:
+    """Subgroup gaps and robustness drops whose paired 95% CI includes the criterion's limit."""
+    out = []
+    gap = crit["subgroup_max_gap"]
+    for g in ev["subgroups"]:
+        if not g["evaluable"]:
+            continue
+        for ac, key in (("AC-4", "sensitivity_gap"), ("AC-5", "auroc_gap")):
+            lo, hi = g.get(f"{key}_ci_lower"), g.get(f"{key}_ci_upper")
+            if lo is not None and hi is not None and lo < -gap < hi:
+                out.append(f"{ac} {g['subgroup']}")
+    limits = {"sensitivity_drop": crit["robust_sensitivity_drop_max"], "auroc_drop": crit["robust_auroc_drop_max"]}
+    for r in ev["robustness"]:
+        ac = "AC-7" if r["condition"].startswith("noise") else "AC-8"
+        for key, limit in limits.items():
+            lo, hi = r.get(f"{key}_ci_lower"), r.get(f"{key}_ci_upper")
+            if lo is not None and hi is not None and lo < limit < hi:
+                out.append(f"{ac} {r['condition']} {key.replace('_', ' ')}")
+    return out
+
+
 def _status_word(s: str) -> str:
     return {"pass": "**PASS**", "fail": "**FAIL**"}.get(s, "not evaluated")
 
@@ -193,7 +264,8 @@ def render_report(ctx: dict) -> str:
         L += ["Data stages not run.", ""]
     if risk:
         vc, base = risk["view_confounding"], risk["metadata_only_baseline"]
-        L += [f"**View confounding:** positive rate {vc['prevalence_by_view']} (AP/PA ratio "
+        by_view = ", ".join(f"{v} {f(r)}" for v, r in vc["prevalence_by_view"].items())
+        L += [f"**View confounding:** positive rate {by_view} (AP/PA ratio "
               f"{f(vc.get('prevalence_ratio_ap_over_pa'), 2)}, Cramér's V {f(vc['cramers_v'])}). A predictor using only "
               f"view reaches validation AUROC {f(base.get('val_auroc_view_only'))}; view + sex + age band "
               f"{f(base.get('val_auroc_view_sex_ageband'))}. Ages > 100: {risk['age_outliers']['age_over_max']} images "
@@ -209,6 +281,15 @@ def render_report(ctx: dict) -> str:
               f"seed {p['seed']}), {_loss_text(any_h)}, AdamW lr {p['train']['lr']}, "
               f"up to {p['train']['epochs']} epochs with early stopping on validation AUROC. "
               f"Experiment tracking: {any_h['tracking']} (Azure ML not used).", ""]
+        if split:
+            n_all = split["all_images"].get("train", {}).get("images", 0)
+            n_iu = split["intended_use_cohort"].get("train", {}).get("images", 0)
+            if n_all > n_iu:
+                c = p["cohorts"]
+                L += [f"Training used all {n_all:,} train-split images, including {n_all - n_iu:,} outside the "
+                      f"intended-use cohort (age outside {c['min_age']}–{c['max_age']} or view not "
+                      f"{'/'.join(c['views'])}). Early stopping, model selection, temperature, thresholds and every "
+                      "reported result use the intended-use cohort only.", ""]
     if op:
         cands = ", ".join(f"{a} {f(v, 4)}" for a, v in op["candidates_val_auroc"].items())
         L += [f"Model selected on validation AUROC ({cands}) → **{op['selected_arch']}**. "
@@ -224,7 +305,8 @@ def render_report(ctx: dict) -> str:
     if ev:
         o = ev["overall"]
         L += [f"n = {o['n']:,} ({o['positives']:,} positive). Confusion at frozen threshold: TP {o['confusion']['tp']}, "
-              f"FN {o['confusion']['fn']}, FP {o['confusion']['fp']}, TN {o['confusion']['tn']}.", ""]
+              f"FN {o['confusion']['fn']}, FP {o['confusion']['fp']}, TN {o['confusion']['tn']}. "
+              + _predictive_text(o, p["report"]["ppv_prevalences"]), ""]
     L += ["| ID | Criterion | Target | Result | Status |", "|---|---|---|---|---|"]
     for r in acc["criteria"]:
         L.append(f"| {r['id']} | {r['criterion']} ({r['type'].lower()}) | {r['target']} | {r['result']} "
@@ -243,15 +325,18 @@ def render_report(ctx: dict) -> str:
         L += _prior_runs_section(ctx["prior_runs"], ev)
 
     if ev:
-        L += ["### Subgroups", "", "| Subgroup | n (pos) | Sensitivity (95% CI) | AUROC (95% CI) | Gap sens / AUROC |",
-              "|---|---|---|---|---|"]
+        L += ["### Subgroups", "",
+              "Gap = subgroup minus overall; its 95% CI is paired (subgroup and overall recomputed on each resample). "
+              "The verdicts use the point gap, as the locked criteria define.", "",
+              "| Subgroup | n (pos) | Sensitivity (95% CI) | AUROC (95% CI) | Sensitivity gap (95% CI) | AUROC gap (95% CI) |",
+              "|---|---|---|---|---|---|"]
         for g in ev["subgroups"]:
             if g["evaluable"]:
                 L.append(f"| {g['subgroup']} | {g['n']:,} ({g['positives']:,}) | {ci(g['sensitivity'])} | {ci(g['auroc'])} "
-                         f"| {g['sensitivity_gap']:+.3f} / {g['auroc_gap']:+.3f} |")
+                         f"| {_gap_ci(g, 'sensitivity_gap')} | {_gap_ci(g, 'auroc_gap')} |")
             else:
                 lim = f"{p['cohorts']['min_pos_for_evaluable']} pos / {p['cohorts']['min_neg_for_evaluable']} neg"
-                L.append(f"| {g['subgroup']} | {g['n']:,} ({g['positives']:,}) | not evaluable (< {lim}) | — | — |")
+                L.append(f"| {g['subgroup']} | {g['n']:,} ({g['positives']:,}) | not evaluable (< {lim}) | — | — | — |")
         mb = ev["metadata_only_baseline_test"]
         L += ["", f"Within-view AUROC (view cannot help inside a view) is the `view=` rows above. Metadata-only "
               f"baseline on test: view only {f(mb.get('auroc_view_only'))}, view + sex + age band "
@@ -265,6 +350,11 @@ def render_report(ctx: dict) -> str:
               + "; ".join(f"{r['condition']} sens {f(r['sensitivity'])}, spec {f(r['specificity'])}, AUROC {f(r['auroc'])}"
                           for r in ev["robustness"])
               + ".", ""]
+        drops = [r for r in ev["robustness"] if "sensitivity_drop_ci_lower" in r]
+        if drops:
+            L += ["Drops from clean with paired 95% CIs (the verdicts use the point drops): "
+                  + "; ".join(f"{r['condition']} sens drop {_gap_ci(r, 'sensitivity_drop')}, AUROC drop "
+                              f"{_gap_ci(r, 'auroc_drop')}" for r in drops) + ".", ""]
         for name, sec in ev["secondary_models"].items():
             L += [f"Secondary model {name} (reported only): test AUROC {ci(sec['auroc'])}.", ""]
 
@@ -342,11 +432,28 @@ def render_report(ctx: dict) -> str:
              "validation figures in §3 are optimistic; only test figures are reported as results.")
     L += ["- Single public dataset from one institution (NIH Clinical Center); no external validation.",
           "- Reference standard is an image-only radiologist read of possible pneumonia, not a clinical diagnosis.",
-          "- RSNA prevalence is enriched by design, so positive predictive value in a real worklist would be lower.",
+          "- RSNA prevalence is enriched by design, so positive predictive value in a real worklist would be lower "
+          "(§4 gives PPV at assumed lower prevalences).",
           "- View position (AP vs PA) is a known shortcut; see within-view results and the metadata-only baseline.",
           "- Exact-hash duplicate detection misses near-duplicates.",
           "- Grad-CAM shows where the model's evidence is, not why; the pointing game uses boxes only on positives."]
+    view_tag = _view_tag_caveat(op)
+    if view_tag:
+        L.append(f"- {view_tag}")
+    if op and len(op["candidates_val_auroc"]) > 1:
+        aucs = sorted(op["candidates_val_auroc"].values())
+        text = (f"- Each architecture was trained once (seed {p['seed']}); seed-to-seed variation was not measured. "
+                f"The architectures' validation AUROCs differ by {f(aucs[-1] - aucs[0], 4)}")
+        if prior and ev:
+            text += (f", and test AUROC is {f(prior[0]['evaluation']['overall']['auroc']['point'])} for "
+                     f"{prior[0]['name']} vs {f(ev['overall']['auroc']['point'])} here")
+        L.append(text + "; differences of that size may be within training noise.")
     if ev:
+        unsettled = _unsettled_checks(ev, p["eval"]["criteria"])
+        if unsettled:
+            L.append("- AC-4, AC-5, AC-7 and AC-8 compare point estimates with their limits, as locked. For "
+                     f"{len(unsettled)} of these checks the paired 95% CI includes the limit ({'; '.join(unsettled)}), so "
+                     "their pass or fail is not settled at this sample size.")
         views = [g for g in ev["subgroups"] if g["evaluable"] and g["subgroup"].startswith("view=")]
         both_rules_fail = "original_rule" in acc and failed and failed0
         if views and both_rules_fail:
@@ -375,6 +482,20 @@ def render_report(ctx: dict) -> str:
     return "\n".join(L)
 
 
+def _negative_class_text(ev: dict) -> str | None:
+    """How often each RSNA negative class is flagged, when the classes differ markedly."""
+    rows = ev.get("false_positive_rate_by_negative_class") or []
+    if len(rows) < 2:
+        return None
+    hi = max(rows, key=lambda r: r["false_positive_rate"])
+    lo = min(rows, key=lambda r: r["false_positive_rate"])
+    if hi["false_positive_rate"] < 2 * lo["false_positive_rate"]:
+        return None
+    return (f"False-positive rate is {f(hi['false_positive_rate'])} on '{hi['rsna_class']}' negatives vs "
+            f"{f(lo['false_positive_rate'])} on '{lo['rsna_class']}': the flag responds to abnormal lungs in "
+            "general, not only to opacity suggestive of pneumonia.")
+
+
 def _failed_text(criteria: list[dict]) -> str:
     """'; AC-1 not met' for the failed criteria, or '' when none failed."""
     failed = [r["id"] for r in criteria if r["status"] == "fail"]
@@ -390,7 +511,7 @@ def render_model_card(ctx: dict) -> str:
         L += [f"> ⚠️ **{label}**", ""]
     L += ["## Model details", "",
           f"- Architecture: {arch} ({'ImageNet-pretrained' if p['train']['pretrained'] else 'randomly initialised'}, "
-          "single-logit head), input {p['train']['image_size']} px grayscale "
+          f"single-logit head), input {p['train']['image_size']} px grayscale "
           "replicated to 3 channels.",
           f"- Output: probability after temperature scaling (T = {f(op['temperature']) if op else '—'}); flag when "
           f"{_threshold_text(op) if op else '—'} (frozen on validation at specificity "
@@ -417,6 +538,7 @@ def render_model_card(ctx: dict) -> str:
         if weakest:
             w = min(weakest, key=lambda g: g["sensitivity_gap"])
             L.append(f"- Weakest subgroup by sensitivity: {w['subgroup']} ({ci(w['sensitivity'])})")
+        L.append(f"- Predictive values: {_predictive_text(o, p['report']['ppv_prevalences'])}")
         prior = ctx["prior_runs"]
         if prior:
             first = prior[0]
@@ -431,6 +553,8 @@ def render_model_card(ctx: dict) -> str:
     L += ["", "## Caveats and ethical considerations", "",
           "- Not validated outside one institution; performance may differ by scanner, population and prevalence.",
           "- May use view position (AP/PA) as a shortcut; results are reported within each view.",
+          *([f"- {_view_tag_caveat(op)}"] if _view_tag_caveat(op) else []),
+          *([f"- {_negative_class_text(ev)}"] if ev and _negative_class_text(ev) else []),
           "- Labels are radiologist image reads, not confirmed diagnoses; NIH and RSNA labels disagree on a measurable "
           "share of images (see report §6).",
           "- Do not use to rule out pneumonia or to delay care.",
