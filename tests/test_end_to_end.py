@@ -50,6 +50,9 @@ def test_report_is_labelled_and_verifies(smoke_run):
     text = (root / "reports" / "REPORT.md").read_text(encoding="utf-8")
     assert text.splitlines()[2].startswith("> **Research use only")
     assert "SMOKE TEST ON SYNTHETIC" in text
+    # Unfilled manual review sheets are reported as not evaluated, never as a result.
+    assert "Manual review of random Grad-CAM maps: not evaluated (review sheet not filled)." in text
+    assert "Manual review of the most confident misses: not evaluated (review sheet not filled)." in text
     result = subprocess.run([sys.executable, str(ROOT / "scripts" / "verify_report.py"), "--root", str(root),
                              "--params", str(root / "params_smoke.yaml")], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout

@@ -256,3 +256,14 @@
 - The sprint 13 test is generalised: it follows the imports of every stage module and fails if any imported file is not covered by the stage's dependencies. It fails without the fix.
 - Trade-off: a change to a shared module such as `viz.py` or `config.py` now marks more stages as out of date, which is the correct behaviour.
 - Checks: `ruff` clean, 62 tests pass, `verify_report.py` passes, `dvc status` up to date.
+
+## Sprint 15: Manual reviews reported as not evaluated (2026-12-16)
+
+**Why**
+- The owner decided not to fill the Grad-CAM and false-negative review sheets. Both reviews are informational in `docs/ACCEPTANCE_CRITERIA.md` §7 (no pass/fail). The report said "pending owner review" for Grad-CAM and nothing for the false negatives; under the reporting rule, a step that was not done is "not evaluated".
+
+**Done**
+- `render.py`: an unfilled review sheet is reported as "not evaluated (review sheet not filled)". The false-negative sheet (`reviewer_cause` column) is now read like the Grad-CAM sheet (`category` column), so filled counts would appear in the report automatically. A sheet without its review column raises an error.
+- New tests: the unfilled, filled and missing-column cases for both sheets, and the smoke report states both reviews as not evaluated (65 tests).
+- `dvc repro report`: **only the report stage ran.** `REPORT.md` changed in two lines (sections 5 and 7); `MODEL_CARD.md` and `acceptance.json` are byte-identical. No number, verdict or criterion changed; nothing was retrained and the test split was not scored again.
+- README: the manual-review section states the status. Checks: `ruff` clean, 65 tests pass, `verify_report.py` passes, `dvc status` up to date.

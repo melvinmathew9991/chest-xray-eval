@@ -45,20 +45,32 @@ def load_context(params: dict, root: Path) -> dict:
         original["rule"] = ev["original_rule"]["rule"]
         ctx["acceptance"]["original_rule"] = original
     ctx["review"] = manual_review_counts(root)
+    ctx["fn_review"] = manual_review_counts(root, REVIEW_SHEETS["false_negatives"])
     ctx["params"] = params
     return ctx
 
 
-def manual_review_counts(root: Path) -> dict:
-    path = root / "reports" / "private" / "gradcam_review.csv"
+# Owner-filled review sheets (private): path relative to the root, and the column the reviewer fills.
+REVIEW_SHEETS = {
+    "gradcam": ("reports/private/gradcam_review.csv", "category"),
+    "false_negatives": ("reports/private/false_negatives/false_negative_review.csv", "reviewer_cause"),
+}
+
+
+def manual_review_counts(root: Path, sheet_spec: tuple[str, str] = REVIEW_SHEETS["gradcam"]) -> dict:
+    """Counts from a manual review sheet. An unfilled sheet is "not evaluated", never a result."""
+    rel, column = sheet_spec
+    path = root / rel
     if not path.exists():
         return {"status": "not run"}
     sheet = pd.read_csv(path, dtype=str).fillna("")
-    filled = sheet[sheet["category"].str.strip() != ""]
+    if column not in sheet.columns:
+        raise ValueError(f"review sheet {path} has no '{column}' column")
+    filled = sheet[sheet[column].str.strip() != ""]
     if filled.empty:
-        return {"status": "pending owner review", "sample_size": len(sheet)}
+        return {"status": "not evaluated (review sheet not filled)", "sample_size": len(sheet)}
     return {"status": "done", "reviewed": len(filled), "sample_size": len(sheet),
-            "counts": filled["category"].str.strip().value_counts().to_dict()}
+            "counts": filled[column].str.strip().value_counts().to_dict()}
 
 
 def f(x, digits: int = 3) -> str:
@@ -246,6 +258,11 @@ def render_report(ctx: dict) -> str:
               "over-represented among misses (share among FN vs TP): "
               + "; ".join(f"{t['tag']} {f(t['fn_share'], 2)} vs {f(t['tp_share'], 2)}" for t in top)
               + f". {fm['false_negatives_with_no_tag']} misses carry no tag. Tags are hypotheses for manual review.", ""]
+        fr = ctx["fn_review"]
+        if fr["status"] == "done":
+            L += [f"Manual review of {fr['reviewed']} most confident misses (reviewer's cause): {fr['counts']}.", ""]
+        else:
+            L += [f"Manual review of the most confident misses: {fr['status']}.", ""]
     else:
         L += ["Not run.", ""]
 
