@@ -18,7 +18,7 @@ from cxr_eval.eval.gradcam import (
     summarise_border_mass,
 )
 from cxr_eval.model.dataset import CXRDataset, add_gaussian_noise, augment, scale_contrast
-from cxr_eval.model.nets import build_model, gradcam_layer
+from cxr_eval.model.nets import build_model, gradcam_layer, load_checkpoint
 
 
 def _dicom(path, pixels: np.ndarray, photometric: str = "MONOCHROME2"):
@@ -145,6 +145,29 @@ def test_forward_pass_and_gradcam(arch):
 def test_build_model_rejects_unknown_arch():
     with pytest.raises(ValueError):
         build_model("vgg16", pretrained=False)
+
+
+class _NotAWeight:
+    """Arbitrary object: a weights-only loader must refuse to unpickle it."""
+
+
+def test_checkpoint_round_trip_and_rejects_pickled_objects(tmp_path):
+    # Same layout as the train stage writes.
+    torch.manual_seed(0)
+    model = build_model("resnet50", pretrained=False)
+    path = tmp_path / "best.pt"
+    torch.save(
+        {"arch": "resnet50", "state_dict": model.state_dict(), "epoch": 2, "val_auroc": 0.88, "image_size": 64}, path
+    )
+    loaded, ckpt = load_checkpoint(path)
+    assert ckpt["arch"] == "resnet50" and ckpt["epoch"] == 2 and not loaded.training
+    for name, tensor in model.state_dict().items():
+        assert torch.equal(loaded.state_dict()[name], tensor)
+
+    bad = tmp_path / "bad.pt"
+    torch.save({"arch": "resnet50", "state_dict": model.state_dict(), "payload": _NotAWeight()}, bad)
+    with pytest.raises(Exception, match="(?i)weights.only"):
+        load_checkpoint(bad)
 
 
 def test_pointing_game_geometry():

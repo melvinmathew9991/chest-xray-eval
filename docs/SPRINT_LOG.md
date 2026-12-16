@@ -199,3 +199,21 @@
 
 **Open (optional)**
 - Manual Grad-CAM and false-negative review sheets (`reports/private/`), then `dvc repro report --force` (sprint 11).
+
+## Sprint 11: Checkpoint loading hardened (2026-12-16)
+
+**Why**
+- GitHub Dependabot raised 9 alerts against the pinned `torch==2.6.0`. None of the affected functions (sequence packing, LSTM, TorchScript, quantisation) is used, except checkpoint loading: `load_checkpoint` called `torch.load(..., weights_only=False)`, which runs any pickled code inside a `.pt` file.
+- PyTorch stays at 2.6.0: every published result was produced with it, and upgrading would require retraining and a second scoring of the test split.
+
+**Done**
+- `load_checkpoint` now uses `weights_only=True`, so a tampered or foreign checkpoint raises instead of executing. The checkpoints hold only the architecture name, weights, epoch, validation AUROC and image size, all accepted by the weights-only loader.
+- New test: a checkpoint in the train-stage layout loads with identical weights, and a checkpoint carrying an arbitrary pickled object is refused (60 tests).
+- Both real checkpoints were loaded with the old and the new loader: same keys, identical weights.
+
+**Pipeline record**
+- The change touches `src/cxr_eval/model`, a dependency of `train` and `predict_test`. The stages were **not** rerun: the train stage does not call the loader, and the loader returns identical weights. `dvc commit` recorded the new code hash; every output hash in `dvc.lock` is unchanged. No model was retrained and the test split was not scored again.
+- After the change: `ruff` clean, 60 tests pass, `verify_report.py` passes, `dvc status` up to date.
+
+**Note on line endings (Windows)**
+- The hashes in `dvc.lock` are of the exact bytes on disk when the pipeline ran, which mix LF and CRLF line endings. A checkout with Git's `core.autocrlf=true` rewrites line endings, so `dvc status` then reports stages as changed although the content is identical. The hashes match once each file has its original line endings.
