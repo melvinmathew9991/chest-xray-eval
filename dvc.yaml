@@ -4,6 +4,7 @@ stages:
     deps:
       - src/cxr_eval/data/rsna.py
       - src/cxr_eval/stages/extract_metadata.py
+      - src/cxr_eval/stages/common.py
       - data/raw/rsna/stage_2_train_labels.csv
       - data/raw/rsna/stage_2_detailed_class_info.csv
       - data/raw/rsna/stage_2_train_images
@@ -18,6 +19,7 @@ stages:
     deps:
       - src/cxr_eval/data/nih_mapping.py
       - src/cxr_eval/stages/build_nih_map.py
+      - src/cxr_eval/stages/common.py
       - data/raw/nih
     params:
       - split.allow_fallback
@@ -32,6 +34,7 @@ stages:
     deps:
       - src/cxr_eval/data/image_stats.py
       - src/cxr_eval/stages/image_stats.py
+      - src/cxr_eval/stages/common.py
       - data/raw/rsna/stage_2_train_images
     outs:
       - data/interim/image_stats.parquet
@@ -42,6 +45,7 @@ stages:
       - src/cxr_eval/data/split.py
       - src/cxr_eval/data/cohorts.py
       - src/cxr_eval/stages/make_splits.py
+      - src/cxr_eval/stages/common.py
       - data/interim/metadata.parquet
       - data/interim/nih_map.parquet
       - data/interim/image_stats.parquet
@@ -64,6 +68,7 @@ stages:
       - src/cxr_eval/data/risk.py
       - src/cxr_eval/viz.py
       - src/cxr_eval/stages/assess_data_risk.py
+      - src/cxr_eval/stages/common.py
       - data/processed/splits.parquet
       - data/interim/image_stats.parquet
     params:
@@ -85,6 +90,7 @@ stages:
       - src/cxr_eval/data/annotation.py
       - src/cxr_eval/stats/bootstrap.py
       - src/cxr_eval/stages/annotation_quality.py
+      - src/cxr_eval/stages/common.py
       - data/processed/splits.parquet
       - data/raw/nih/Data_Entry_2017.csv
     params:
@@ -141,6 +147,7 @@ stages:
       - src/cxr_eval/eval/metrics.py
       - src/cxr_eval/eval/operating_point.py
       - src/cxr_eval/stages/select_and_freeze.py
+      - src/cxr_eval/stages/common.py
       - data/processed/splits.parquet
       - data/processed/predictions/val_densenet121.parquet
       - data/processed/predictions/val_resnet50.parquet
@@ -176,6 +183,7 @@ stages:
       - src/cxr_eval/eval
       - src/cxr_eval/stats
       - src/cxr_eval/stages/evaluate.py
+      - src/cxr_eval/stages/common.py
       - reports/frozen/operating_point.json
       - data/processed/predictions/test_densenet121.parquet
       - data/processed/predictions/test_resnet50.parquet
@@ -197,6 +205,7 @@ stages:
       - src/cxr_eval/eval/gradcam.py
       - src/cxr_eval/eval/operating_point.py
       - src/cxr_eval/stages/gradcam_check.py
+      - src/cxr_eval/stages/common.py
       - reports/frozen/operating_point.json
       - models/densenet121/best.pt
       - models/resnet50/best.pt
@@ -212,6 +221,7 @@ stages:
     cmd: python -m cxr_eval.stages.failure_modes
     deps:
       - src/cxr_eval/stages/failure_modes.py
+      - src/cxr_eval/stages/common.py
       - src/cxr_eval/eval/operating_point.py
       - reports/frozen/operating_point.json
       - data/processed/predictions/test_densenet121.parquet
@@ -232,6 +242,7 @@ stages:
     deps:
       - src/cxr_eval/report
       - src/cxr_eval/stages/report.py
+      - src/cxr_eval/stages/common.py
       - reports/data/split_summary.json
       - reports/data/risk_assessment.json
       - reports/annotation/annotation_quality.json
