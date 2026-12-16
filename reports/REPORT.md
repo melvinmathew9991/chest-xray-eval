@@ -18,17 +18,19 @@ RSNA Pneumonia Detection Challenge training images, split 70/15/15 by **nih_pati
 | val | 3,999 | 3,865 | 859 | 0.222 |
 | test | 4,002 | 3,816 | 861 | 0.226 |
 
-**View confounding:** positive rate {'AP': 0.3831, 'PA': 0.0929} (AP/PA ratio 4.12, Cramér's V 0.346). A predictor using only view reaches validation AUROC 0.719; view + sex + age band 0.727. Ages > 100: 5 images (excluded from evaluation). Exact duplicate groups: 1.
+**View confounding:** positive rate AP 0.383, PA 0.093 (AP/PA ratio 4.12, Cramér's V 0.346). A predictor using only view reaches validation AUROC 0.719; view + sex + age band 0.727. Ages > 100: 5 images (excluded from evaluation). Exact duplicate groups: 1.
 
 ## 3. Methods
 
 ImageNet-pretrained densenet121, resnet50 fine-tuned at 224 px (PyTorch 2.6.0+cu124, device cuda, mixed precision True, seed 42), unweighted BCE, Gaussian-noise augmentation (σ ≤ 0.05), AdamW lr 0.0001, up to 15 epochs with early stopping on validation AUROC. Experiment tracking: mlflow (Azure ML not used).
 
+Training used all 18,683 train-split images, including 961 outside the intended-use cohort (age outside 18–100 or view not PA/AP). Early stopping, model selection, temperature, thresholds and every reported result use the intended-use cohort only.
+
 Model selected on validation AUROC (densenet121 0.8775, resnet50 0.8808) → **resnet50**. Temperature scaling fitted on validation (T = 1.453). Decision rule frozen on validation (per-view thresholds (deviation D-1): AP ≥ 0.4036, PA ≥ 0.0504; original single threshold 0.1787) at target specificity 0.7 (validation specificity 0.700, sensitivity 0.803). This model's test predictions were made once, after freezing. The same test split had already been scored for 2 earlier run(s) (v1-baseline, v2), and the training changes in this run were chosen after seeing those results, so its test estimates are somewhat optimistic. The pre-registered run (v1-baseline) was frozen and scored before any test result was seen; its results are in §4. 95% CIs: patient-level percentile bootstrap, 2000 resamples.
 
 ## 4. Results against acceptance criteria (test set, intended-use cohort)
 
-n = 3,816 (861 positive). Confusion at frozen threshold: TP 708, FN 153, FP 829, TN 2126.
+n = 3,816 (861 positive). Confusion at frozen threshold: TP 708, FN 153, FP 829, TN 2126. At the test prevalence (0.226): PPV 0.461 (0.406–0.512), NPV 0.933 (0.921–0.945). With the same sensitivity and specificity at an assumed worklist prevalence (Bayes' rule, illustrative): at 5%: PPV 0.134, NPV 0.987; at 10%: PPV 0.246, NPV 0.973.
 
 | ID | Criterion | Target | Result | Status |
 |---|---|---|---|---|
@@ -76,22 +78,26 @@ Every scoring of the same test split (each run's own decision rule):
 
 ### Subgroups
 
-| Subgroup | n (pos) | Sensitivity (95% CI) | AUROC (95% CI) | Gap sens / AUROC |
-|---|---|---|---|---|
-| sex=F | 1,647 (340) | 0.809 (0.747–0.863) | 0.886 (0.861–0.908) | -0.013 / -0.014 |
-| sex=M | 2,169 (521) | 0.831 (0.769–0.878) | 0.909 (0.887–0.929) | +0.009 / +0.009 |
-| age_band=18-39 | 1,063 (252) | 0.853 (0.760–0.914) | 0.913 (0.882–0.934) | +0.031 / +0.013 |
-| age_band=40-59 | 1,779 (397) | 0.824 (0.756–0.879) | 0.907 (0.878–0.930) | +0.001 / +0.006 |
-| age_band=60-79 | 920 (203) | 0.793 (0.723–0.850) | 0.873 (0.843–0.899) | -0.029 / -0.028 |
-| age_band=80-100 | 54 (9) | not evaluable (< 50 pos / 50 neg) | — | — |
-| view=PA | 2,145 (205) | 0.844 (0.785–0.892) | 0.870 (0.841–0.894) | +0.022 / -0.030 |
-| view=AP | 1,671 (656) | 0.816 (0.762–0.861) | 0.871 (0.843–0.895) | -0.007 / -0.030 |
+Gap = subgroup minus overall; its 95% CI is paired (subgroup and overall recomputed on each resample). The verdicts use the point gap, as the locked criteria define.
+
+| Subgroup | n (pos) | Sensitivity (95% CI) | AUROC (95% CI) | Sensitivity gap (95% CI) | AUROC gap (95% CI) |
+|---|---|---|---|---|---|
+| sex=F | 1,647 (340) | 0.809 (0.747–0.863) | 0.886 (0.861–0.908) | -0.013 (-0.061 to +0.031) | -0.014 (-0.035 to +0.005) |
+| sex=M | 2,169 (521) | 0.831 (0.769–0.878) | 0.909 (0.887–0.929) | +0.009 (-0.026 to +0.034) | +0.009 (-0.004 to +0.020) |
+| age_band=18-39 | 1,063 (252) | 0.853 (0.760–0.914) | 0.913 (0.882–0.934) | +0.031 (-0.043 to +0.077) | +0.013 (-0.013 to +0.030) |
+| age_band=40-59 | 1,779 (397) | 0.824 (0.756–0.879) | 0.907 (0.878–0.930) | +0.001 (-0.045 to +0.039) | +0.006 (-0.014 to +0.021) |
+| age_band=60-79 | 920 (203) | 0.793 (0.723–0.850) | 0.873 (0.843–0.899) | -0.029 (-0.099 to +0.029) | -0.028 (-0.056 to -0.001) |
+| age_band=80-100 | 54 (9) | not evaluable (< 50 pos / 50 neg) | — | — | — |
+| view=PA | 2,145 (205) | 0.844 (0.785–0.892) | 0.870 (0.841–0.894) | +0.022 (-0.034 to +0.077) | -0.030 (-0.055 to -0.006) |
+| view=AP | 1,671 (656) | 0.816 (0.762–0.861) | 0.871 (0.843–0.895) | -0.007 (-0.027 to +0.010) | -0.030 (-0.047 to -0.014) |
 
 Within-view AUROC (view cannot help inside a view) is the `view=` rows above. Metadata-only baseline on test: view only 0.709, view + sex + age band 0.717. False-positive rate by negative class: No Lung Opacity / Not Normal 0.435, Normal 0.069.
 
 ### Calibration and robustness
 
 ECE raw 0.031 → temperature-scaled 0.022 (0.019–0.035); Brier raw 0.099 → 0.099. Robustness (same threshold): clean sens 0.822, spec 0.720, AUROC 0.900; noise_0.05 sens 0.822, spec 0.425, AUROC 0.882; contrast_0.8 sens 0.834, spec 0.702, AUROC 0.899; contrast_1.2 sens 0.819, spec 0.729, AUROC 0.901.
+
+Drops from clean with paired 95% CIs (the verdicts use the point drops): noise_0.05 sens drop +0.000 (-0.027 to +0.026), AUROC drop +0.018 (+0.012 to +0.026); contrast_0.8 sens drop -0.012 (-0.022 to -0.002), AUROC drop +0.001 (-0.000 to +0.002); contrast_1.2 sens drop +0.004 (-0.004 to +0.011), AUROC drop -0.001 (-0.002 to +0.000).
 
 Secondary model densenet121 (reported only): test AUROC 0.894 (0.876–0.911).
 
@@ -118,10 +124,13 @@ Manual review of the most confident misses: not evaluated (review sheet not fill
 - Validation data were used for early stopping, model selection, temperature and thresholds, so the validation figures in §3 are optimistic; only test figures are reported as results.
 - Single public dataset from one institution (NIH Clinical Center); no external validation.
 - Reference standard is an image-only radiologist read of possible pneumonia, not a clinical diagnosis.
-- RSNA prevalence is enriched by design, so positive predictive value in a real worklist would be lower.
+- RSNA prevalence is enriched by design, so positive predictive value in a real worklist would be lower (§4 gives PPV at assumed lower prevalences).
 - View position (AP vs PA) is a known shortcut; see within-view results and the metadata-only baseline.
 - Exact-hash duplicate detection misses near-duplicates.
 - Grad-CAM shows where the model's evidence is, not why; the pointing game uses boxes only on positives.
+- The per-view rule (deviation D-1) needs a correct view label (PA/AP, from the DICOM header) for every image at use: the thresholds differ about 8-fold (AP ≥ 0.4036 vs PA ≥ 0.0504), so a wrong label applies the wrong threshold, and an image without a valid label cannot be scored.
+- Each architecture was trained once (seed 42); seed-to-seed variation was not measured. The architectures' validation AUROCs differ by 0.0033, and test AUROC is 0.897 for v1-baseline vs 0.900 here; differences of that size may be within training noise.
+- AC-4, AC-5, AC-7 and AC-8 compare point estimates with their limits, as locked. For 4 of these checks the paired 95% CI includes the limit (AC-4 sex=F; AC-4 age_band=60-79; AC-5 age_band=60-79; AC-5 view=PA), so their pass or fail is not settled at this sample size.
 - Discrimination within each view (AUROC PA 0.870, AP 0.871) is the limit: neither the single threshold nor per-view thresholds meet every primary criterion. Input was 224 px; a higher input resolution (e.g. 512 px, to help with small opacities) is future work. It would need the model, temperature and threshold frozen on validation first, and a fresh or explicitly disclosed reuse of the test split.
 - Under noise_0.05, specificity at the frozen rule falls from 0.720 to 0.425: the ranking may hold while the operating point moves. AC-7/AC-8 check only sensitivity and AUROC.
 - AC-7 tests Gaussian noise (σ = 0.05) of the same type, and within the range, used in training augmentation (σ ≤ 0.05). A pass shows robustness to that noise, not general robustness to image degradation.

@@ -44,7 +44,21 @@
       },
       "n": 3816,
       "negatives": 2955,
+      "npv": {
+        "ci_lower": 0.9449,
+        "ci_upper": 0.9633,
+        "n_boot": 2000,
+        "n_valid": 2000,
+        "point": 0.9541
+      },
       "positives": 861,
+      "ppv": {
+        "ci_lower": 0.4329,
+        "ci_upper": 0.5313,
+        "n_boot": 2000,
+        "n_valid": 2000,
+        "point": 0.4819
+      },
       "sensitivity": {
         "ci_lower": 0.8434,
         "ci_upper": 0.9093,
@@ -72,28 +86,40 @@
       {
         "auroc": 0.8818,
         "auroc_drop": 0.0185,
+        "auroc_drop_ci_lower": 0.012,
+        "auroc_drop_ci_upper": 0.0256,
         "condition": "noise_0.05",
         "pass": true,
         "sensitivity": 0.9373,
         "sensitivity_drop": -0.0569,
+        "sensitivity_drop_ci_lower": -0.08,
+        "sensitivity_drop_ci_upper": -0.0379,
         "specificity": 0.5601
       },
       {
         "auroc": 0.8994,
         "auroc_drop": 0.0009,
+        "auroc_drop_ci_lower": -0.0001,
+        "auroc_drop_ci_upper": 0.002,
         "condition": "contrast_0.8",
         "pass": true,
         "sensitivity": 0.8931,
         "sensitivity_drop": -0.0128,
+        "sensitivity_drop_ci_lower": -0.0223,
+        "sensitivity_drop_ci_upper": -0.0046,
         "specificity": 0.711
       },
       {
         "auroc": 0.9012,
         "auroc_drop": -0.0009,
+        "auroc_drop_ci_lower": -0.0018,
+        "auroc_drop_ci_upper": 0.0,
         "condition": "contrast_1.2",
         "pass": true,
         "sensitivity": 0.878,
         "sensitivity_drop": 0.0023,
+        "sensitivity_drop_ci_lower": -0.0022,
+        "sensitivity_drop_ci_upper": 0.0071,
         "specificity": 0.7343
       }
     ],
@@ -110,6 +136,8 @@
           "point": 0.8862
         },
         "auroc_gap": -0.0141,
+        "auroc_gap_ci_lower": -0.0355,
+        "auroc_gap_ci_upper": 0.0049,
         "evaluable": true,
         "n": 1647,
         "negatives": 1307,
@@ -122,6 +150,8 @@
           "point": 0.8618
         },
         "sensitivity_gap": -0.0186,
+        "sensitivity_gap_ci_lower": -0.0661,
+        "sensitivity_gap_ci_upper": 0.0183,
         "specificity": {
           "ci_lower": 0.6738,
           "ci_upper": 0.7518,
@@ -142,6 +172,8 @@
           "point": 0.9094
         },
         "auroc_gap": 0.0091,
+        "auroc_gap_ci_lower": -0.0042,
+        "auroc_gap_ci_upper": 0.0196,
         "evaluable": true,
         "n": 2169,
         "negatives": 1648,
@@ -154,6 +186,8 @@
           "point": 0.8925
         },
         "sensitivity_gap": 0.0121,
+        "sensitivity_gap_ci_lower": -0.0149,
+        "sensitivity_gap_ci_upper": 0.0347,
         "specificity": {
           "ci_lower": 0.7,
           "ci_upper": 0.7659,
@@ -174,6 +208,8 @@
           "point": 0.9129
         },
         "auroc_gap": 0.0126,
+        "auroc_gap_ci_lower": -0.013,
+        "auroc_gap_ci_upper": 0.0304,
         "evaluable": true,
         "n": 1063,
         "negatives": 811,
@@ -186,6 +222,8 @@
           "point": 0.8929
         },
         "sensitivity_gap": 0.0125,
+        "sensitivity_gap_ci_lower": -0.0507,
+        "sensitivity_gap_ci_upper": 0.0509,
         "specificity": {
           "ci_lower": 0.6983,
           "ci_upper": 0.7836,
@@ -206,6 +244,8 @@
           "point": 0.9068
         },
         "auroc_gap": 0.0065,
+        "auroc_gap_ci_lower": -0.0136,
+        "auroc_gap_ci_upper": 0.0212,
         "evaluable": true,
         "n": 1779,
         "negatives": 1382,
@@ -218,6 +258,8 @@
           "point": 0.8866
         },
         "sensitivity_gap": 0.0062,
+        "sensitivity_gap_ci_lower": -0.0324,
+        "sensitivity_gap_ci_upper": 0.0353,
         "specificity": {
           "ci_lower": 0.6821,
           "ci_upper": 0.7553,
@@ -238,6 +280,8 @@
           "point": 0.8727
         },
         "auroc_gap": -0.0276,
+        "auroc_gap_ci_lower": -0.0561,
+        "auroc_gap_ci_upper": -0.0008,
         "evaluable": true,
         "n": 920,
         "negatives": 717,
@@ -250,6 +294,8 @@
           "point": 0.8621
         },
         "sensitivity_gap": -0.0183,
+        "sensitivity_gap_ci_lower": -0.0897,
+        "sensitivity_gap_ci_upper": 0.0349,
         "specificity": {
           "ci_lower": 0.6498,
           "ci_upper": 0.771,
@@ -277,6 +323,8 @@
           "point": 0.8704
         },
         "auroc_gap": -0.0299,
+        "auroc_gap_ci_lower": -0.055,
+        "auroc_gap_ci_upper": -0.0058,
         "evaluable": true,
         "n": 2145,
         "negatives": 1940,
@@ -289,6 +337,8 @@
           "point": 0.6439
         },
         "sensitivity_gap": -0.2365,
+        "sensitivity_gap_ci_lower": -0.3074,
+        "sensitivity_gap_ci_upper": -0.1714,
         "specificity": {
           "ci_lower": 0.8592,
           "ci_upper": 0.8949,
@@ -309,6 +359,8 @@
           "point": 0.8705
         },
         "auroc_gap": -0.0298,
+        "auroc_gap_ci_lower": -0.0474,
+        "auroc_gap_ci_upper": -0.0139,
         "evaluable": true,
         "n": 1671,
         "negatives": 1015,
@@ -321,6 +373,8 @@
           "point": 0.9543
         },
         "sensitivity_gap": 0.0739,
+        "sensitivity_gap_ci_lower": 0.052,
+        "sensitivity_gap_ci_upper": 0.1006,
         "specificity": {
           "ci_lower": 0.3889,
           "ci_upper": 0.4731,
@@ -359,7 +413,21 @@
     },
     "n": 3816,
     "negatives": 2955,
+    "npv": {
+      "ci_lower": 0.9209,
+      "ci_upper": 0.9448,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.9329
+    },
     "positives": 861,
+    "ppv": {
+      "ci_lower": 0.4055,
+      "ci_upper": 0.5123,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.4606
+    },
     "sensitivity": {
       "ci_lower": 0.7803,
       "ci_upper": 0.8604,
@@ -387,28 +455,40 @@
     {
       "auroc": 0.8818,
       "auroc_drop": 0.0185,
+      "auroc_drop_ci_lower": 0.012,
+      "auroc_drop_ci_upper": 0.0256,
       "condition": "noise_0.05",
       "pass": true,
       "sensitivity": 0.8223,
       "sensitivity_drop": 0.0,
+      "sensitivity_drop_ci_lower": -0.0266,
+      "sensitivity_drop_ci_upper": 0.0265,
       "specificity": 0.4254
     },
     {
       "auroc": 0.8994,
       "auroc_drop": 0.0009,
+      "auroc_drop_ci_lower": -0.0001,
+      "auroc_drop_ci_upper": 0.002,
       "condition": "contrast_0.8",
       "pass": true,
       "sensitivity": 0.8339,
       "sensitivity_drop": -0.0116,
+      "sensitivity_drop_ci_lower": -0.0223,
+      "sensitivity_drop_ci_upper": -0.0021,
       "specificity": 0.7019
     },
     {
       "auroc": 0.9012,
       "auroc_drop": -0.0009,
+      "auroc_drop_ci_lower": -0.0018,
+      "auroc_drop_ci_upper": 0.0,
       "condition": "contrast_1.2",
       "pass": true,
       "sensitivity": 0.8188,
       "sensitivity_drop": 0.0035,
+      "sensitivity_drop_ci_lower": -0.0043,
+      "sensitivity_drop_ci_upper": 0.0108,
       "specificity": 0.7293
     }
   ],
@@ -437,6 +517,8 @@
         "point": 0.8862
       },
       "auroc_gap": -0.0141,
+      "auroc_gap_ci_lower": -0.0355,
+      "auroc_gap_ci_upper": 0.0049,
       "evaluable": true,
       "n": 1647,
       "negatives": 1307,
@@ -449,6 +531,8 @@
         "point": 0.8088
       },
       "sensitivity_gap": -0.0135,
+      "sensitivity_gap_ci_lower": -0.0607,
+      "sensitivity_gap_ci_upper": 0.0314,
       "specificity": {
         "ci_lower": 0.6664,
         "ci_upper": 0.7329,
@@ -469,6 +553,8 @@
         "point": 0.9094
       },
       "auroc_gap": 0.0091,
+      "auroc_gap_ci_lower": -0.0042,
+      "auroc_gap_ci_upper": 0.0196,
       "evaluable": true,
       "n": 2169,
       "negatives": 1648,
@@ -481,6 +567,8 @@
         "point": 0.8311
       },
       "sensitivity_gap": 0.0088,
+      "sensitivity_gap_ci_lower": -0.0256,
+      "sensitivity_gap_ci_upper": 0.0344,
       "specificity": {
         "ci_lower": 0.7058,
         "ci_upper": 0.7654,
@@ -501,6 +589,8 @@
         "point": 0.9129
       },
       "auroc_gap": 0.0126,
+      "auroc_gap_ci_lower": -0.013,
+      "auroc_gap_ci_upper": 0.0304,
       "evaluable": true,
       "n": 1063,
       "negatives": 811,
@@ -513,6 +603,8 @@
         "point": 0.8532
       },
       "sensitivity_gap": 0.0309,
+      "sensitivity_gap_ci_lower": -0.0426,
+      "sensitivity_gap_ci_upper": 0.0766,
       "specificity": {
         "ci_lower": 0.6866,
         "ci_upper": 0.7742,
@@ -533,6 +625,8 @@
         "point": 0.9068
       },
       "auroc_gap": 0.0065,
+      "auroc_gap_ci_lower": -0.0136,
+      "auroc_gap_ci_upper": 0.0212,
       "evaluable": true,
       "n": 1779,
       "negatives": 1382,
@@ -545,6 +639,8 @@
         "point": 0.8237
       },
       "sensitivity_gap": 0.0014,
+      "sensitivity_gap_ci_lower": -0.0455,
+      "sensitivity_gap_ci_upper": 0.0392,
       "specificity": {
         "ci_lower": 0.6882,
         "ci_upper": 0.7506,
@@ -565,6 +661,8 @@
         "point": 0.8727
       },
       "auroc_gap": -0.0276,
+      "auroc_gap_ci_lower": -0.0561,
+      "auroc_gap_ci_upper": -0.0008,
       "evaluable": true,
       "n": 920,
       "negatives": 717,
@@ -577,6 +675,8 @@
         "point": 0.7931
       },
       "sensitivity_gap": -0.0292,
+      "sensitivity_gap_ci_lower": -0.0993,
+      "sensitivity_gap_ci_upper": 0.0288,
       "specificity": {
         "ci_lower": 0.6621,
         "ci_upper": 0.7527,
@@ -604,6 +704,8 @@
         "point": 0.8704
       },
       "auroc_gap": -0.0299,
+      "auroc_gap_ci_lower": -0.055,
+      "auroc_gap_ci_upper": -0.0058,
       "evaluable": true,
       "n": 2145,
       "negatives": 1940,
@@ -616,6 +718,8 @@
         "point": 0.8439
       },
       "sensitivity_gap": 0.0216,
+      "sensitivity_gap_ci_lower": -0.0343,
+      "sensitivity_gap_ci_upper": 0.0767,
       "specificity": {
         "ci_lower": 0.681,
         "ci_upper": 0.7329,
@@ -636,6 +740,8 @@
         "point": 0.8705
       },
       "auroc_gap": -0.0298,
+      "auroc_gap_ci_lower": -0.0474,
+      "auroc_gap_ci_upper": -0.0139,
       "evaluable": true,
       "n": 1671,
       "negatives": 1015,
@@ -648,6 +754,8 @@
         "point": 0.8155
       },
       "sensitivity_gap": -0.0068,
+      "sensitivity_gap_ci_lower": -0.0269,
+      "sensitivity_gap_ci_upper": 0.0097,
       "specificity": {
         "ci_lower": 0.7037,
         "ci_upper": 0.78,

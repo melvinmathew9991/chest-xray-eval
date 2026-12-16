@@ -20,6 +20,28 @@ def _ci(stat, groups, n_boot, seed) -> dict:
     return cluster_bootstrap(stat, groups, n_boot=n_boot, seed=seed).as_dict()
 
 
+def _bounds(prefix: str, stat, groups, n_boot: int, seed: int) -> dict:
+    """{prefix}_ci_lower / {prefix}_ci_upper of a paired patient-bootstrap CI, as flat keys (CSV-friendly)."""
+    r = cluster_bootstrap(stat, groups, n_boot=n_boot, seed=seed).as_dict()
+    return {f"{prefix}_ci_lower": r["ci_lower"], f"{prefix}_ci_upper": r["ci_upper"]}
+
+
+def ppv(y, pred, w=None) -> float:
+    """Positive predictive value at the study's own prevalence."""
+    w = np.ones(len(y)) if w is None else w
+    flagged = np.asarray(pred) == 1
+    denom = w[flagged].sum()
+    return float(w[flagged & (np.asarray(y) == 1)].sum() / denom) if denom else float("nan")
+
+
+def npv(y, pred, w=None) -> float:
+    """Negative predictive value at the study's own prevalence."""
+    w = np.ones(len(y)) if w is None else w
+    cleared = np.asarray(pred) == 0
+    denom = w[cleared].sum()
+    return float(w[cleared & (np.asarray(y) == 0)].sum() / denom) if denom else float("nan")
+
+
 def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold, n_boot: int, seed: int,
              ece_bins: int) -> dict:
     y = frame["label"].to_numpy()
@@ -32,6 +54,8 @@ def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold,
         "auroc": _ci(lambda w: m.auroc(y, prob, w), g, n_boot, seed),
         "sensitivity": _ci(lambda w: m.sensitivity(y, pred, w), g, n_boot, seed),
         "specificity": _ci(lambda w: m.specificity(y, pred, w), g, n_boot, seed),
+        "ppv": _ci(lambda w: ppv(y, pred, w), g, n_boot, seed),
+        "npv": _ci(lambda w: npv(y, pred, w), g, n_boot, seed),
         "ece_temperature_scaled": _ci(lambda w: m.expected_calibration_error(y, prob, ece_bins, w), g, n_boot, seed),
         "ece_raw": round(m.expected_calibration_error(y, m.sigmoid(logit), ece_bins), 4),
         "brier_temperature_scaled": round(m.brier(y, prob), 4),
@@ -43,8 +67,15 @@ def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold,
 
 def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold, cohort_cfg: dict,
               overall: dict, max_gap: float, n_boot: int, seed: int) -> list[dict]:
+    """Per-subgroup metrics and gaps to the overall value. The gap CIs are paired: each resample of patients
+    recomputes both the subgroup and the overall value, so they show how well the data pin down the gap.
+    The verdicts (ac4_pass, ac5_pass) use the point gaps, as the locked criteria define them."""
     rows = []
     thr = _rows(threshold, len(frame))
+    y_all = frame["label"].to_numpy()
+    prob_all = m.sigmoid(frame[logit_col].to_numpy() / temperature)
+    pred_all = (prob_all >= thr).astype(int)
+    g_all = frame["group_id"].to_numpy()
     for name, mask in subgroup_masks(frame, cohort_cfg).items():
         sub = frame[mask.to_numpy()]
         y = sub["label"].to_numpy()
@@ -60,6 +91,11 @@ def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold
             row["auroc"] = _ci(lambda w, y=y, prob=prob: m.auroc(y, prob, w), g, n_boot, seed)
             row["sensitivity_gap"] = round(row["sensitivity"]["point"] - overall["sensitivity"]["point"], 4)
             row["auroc_gap"] = round(row["auroc"]["point"] - overall["auroc"]["point"], 4)
+            k = mask.to_numpy()
+            row.update(_bounds("sensitivity_gap", lambda w, k=k: m.sensitivity(y_all[k], pred_all[k], w[k])
+                               - m.sensitivity(y_all, pred_all, w), g_all, n_boot, seed))
+            row.update(_bounds("auroc_gap", lambda w, k=k: m.auroc(y_all[k], prob_all[k], w[k])
+                               - m.auroc(y_all, prob_all, w), g_all, n_boot, seed))
             row["ac4_pass"] = bool(row["sensitivity_gap"] >= -max_gap)
             row["ac5_pass"] = bool(row["auroc_gap"] >= -max_gap)
         rows.append(row)
@@ -67,8 +103,11 @@ def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold
 
 
 def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, threshold,
-               sens_drop_max: float, auroc_drop_max: float) -> list[dict]:
+               sens_drop_max: float, auroc_drop_max: float, n_boot: int, seed: int) -> list[dict]:
+    """Metrics under each test-time perturbation and the drop from clean. Drop CIs are paired (clean and perturbed
+    recomputed on the same resample of patients); the pass flags use the point drops, as the locked criteria define."""
     y = frame["label"].to_numpy()
+    g = frame["group_id"].to_numpy()
     threshold = _rows(threshold, len(frame))
     clean_prob = m.sigmoid(frame["logit_clean"].to_numpy() / temperature)
     clean_sens = m.sensitivity(y, (clean_prob >= threshold).astype(int))
@@ -82,6 +121,11 @@ def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, t
                "auroc": round(auc, 4), "sensitivity_drop": round(clean_sens - sens, 4),
                "auroc_drop": round(clean_auroc - auc, 4)}
         if cond != "clean":
+            clean_pred = (clean_prob >= threshold).astype(int)
+            row.update(_bounds("sensitivity_drop", lambda w, pred=pred, cp=clean_pred: m.sensitivity(y, cp, w)
+                               - m.sensitivity(y, pred, w), g, n_boot, seed))
+            row.update(_bounds("auroc_drop", lambda w, prob=prob: m.auroc(y, clean_prob, w) - m.auroc(y, prob, w),
+                               g, n_boot, seed))
             row["pass"] = bool(row["sensitivity_drop"] <= sens_drop_max and row["auroc_drop"] <= auroc_drop_max)
         rows.append(row)
     return rows

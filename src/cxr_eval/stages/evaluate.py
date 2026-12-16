@@ -98,7 +98,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
                              n_boot, seed)
     conds = list(conditions(params))
     robust = bench.robustness(frame, conds, temp, thr, crit["robust_sensitivity_drop_max"],
-                              crit["robust_auroc_drop_max"])
+                              crit["robust_auroc_drop_max"], n_boot, seed)
 
     original = None
     if uses_deviation(op):  # the change rule requires the original single-threshold criteria to be reported too
@@ -111,7 +111,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
             "subgroups": bench.subgroups(frame, "logit_clean", temp, thr0, params["cohorts"], overall0,
                                          crit["subgroup_max_gap"], n_boot, seed),
             "robustness": bench.robustness(frame, conds, temp, thr0, crit["robust_sensitivity_drop_max"],
-                                           crit["robust_auroc_drop_max"]),
+                                           crit["robust_auroc_drop_max"], n_boot, seed),
         }
 
     secondary = {}

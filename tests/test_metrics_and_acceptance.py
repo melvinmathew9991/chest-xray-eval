@@ -11,6 +11,7 @@ import yaml
 from sklearn.metrics import roc_auc_score
 
 from cxr_eval.config import load_params
+from cxr_eval.eval import bench
 from cxr_eval.eval import metrics as m
 from cxr_eval.report.acceptance import FAIL, NOT_EVALUATED, PASS, verdicts
 from cxr_eval.report.criteria_lock import check_locked
@@ -19,9 +20,12 @@ from cxr_eval.report.render import (
     _failed_text,
     _prior_runs_section,
     _prior_runs_sentence,
+    _unsettled_checks,
+    _view_tag_caveat,
     f,
     load_prior_runs,
     manual_review_counts,
+    predictive_values,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -250,3 +254,67 @@ def test_report_stage_depends_on_every_prior_run_file():
         for name in ("evaluation", "acceptance"):
             assert f"{rel}/{name}.json" in deps
             assert (ROOT / rel / f"{name}.json").exists()
+
+
+def _bench_frame(n: int = 600, seed: int = 0):
+    import pandas as pd
+
+    rng = np.random.default_rng(seed)
+    y = rng.integers(0, 2, n)
+    return pd.DataFrame({
+        "label": y, "logit_clean": rng.normal(size=n) + 1.5 * y, "logit_noise_0.05": rng.normal(size=n) + 1.0 * y,
+        "group_id": rng.integers(0, n // 2, n).astype(str), "sex": rng.choice(["F", "M"], n),
+        "age_band": rng.choice(["18-59", "60-100"], n), "view": rng.choice(["PA", "AP"], n),
+    })
+
+
+def test_ppv_npv_match_the_confusion_matrix_and_bayes_rule():
+    frame = _bench_frame()
+    o = bench.headline(frame, "logit_clean", 1.0, 0.5, 50, 0, 10)
+    c = o["confusion"]
+    assert o["ppv"]["point"] == pytest.approx(c["tp"] / (c["tp"] + c["fp"]), abs=1e-4)
+    assert o["npv"]["point"] == pytest.approx(c["tn"] / (c["tn"] + c["fn"]), abs=1e-4)
+    # Bayes' rule at the study's own prevalence gives back the measured values.
+    sens, spec = c["tp"] / (c["tp"] + c["fn"]), c["tn"] / (c["tn"] + c["fp"])
+    ppv, npv = predictive_values(sens, spec, o["positives"] / o["n"])
+    assert ppv == pytest.approx(c["tp"] / (c["tp"] + c["fp"]))
+    assert npv == pytest.approx(c["tn"] / (c["tn"] + c["fn"]))
+    assert predictive_values(0.8, 0.7, 0.05)[0] < predictive_values(0.8, 0.7, 0.5)[0]
+
+
+def test_subgroup_gap_and_robustness_drop_cis_are_paired_and_bracket_the_point():
+    frame = _bench_frame()
+    cfg = {"age_bands": [[18, 59], [60, 100]], "views": ["PA", "AP"], "min_pos_for_evaluable": 10,
+           "min_neg_for_evaluable": 10}
+    o = bench.headline(frame, "logit_clean", 1.0, 0.5, 50, 0, 10)
+    rows = [r for r in bench.subgroups(frame, "logit_clean", 1.0, 0.5, cfg, o, 0.05, 200, 0) if r["evaluable"]]
+    assert rows
+    for r in rows:
+        for key in ("sensitivity_gap", "auroc_gap"):
+            assert r[f"{key}_ci_lower"] <= r[key] <= r[f"{key}_ci_upper"]
+    rob = bench.robustness(frame, ["clean", "noise_0.05"], 1.0, 0.5, 0.05, 0.03, 200, 0)
+    noisy = rob[1]
+    for key in ("sensitivity_drop", "auroc_drop"):
+        assert noisy[f"{key}_ci_lower"] <= noisy[key] <= noisy[f"{key}_ci_upper"]
+    assert "sensitivity_drop_ci_lower" not in rob[0]  # clean has no drop
+
+
+def test_unsettled_checks_name_cis_that_include_the_limit():
+    crit = {"subgroup_max_gap": 0.05, "robust_sensitivity_drop_max": 0.05, "robust_auroc_drop_max": 0.03}
+    ev = {"subgroups": [
+              {"subgroup": "view=PA", "evaluable": True, "sensitivity_gap_ci_lower": -0.09,
+               "sensitivity_gap_ci_upper": 0.01, "auroc_gap_ci_lower": -0.02, "auroc_gap_ci_upper": 0.02},
+              {"subgroup": "view=AP", "evaluable": False}],
+          "robustness": [{"condition": "clean"},
+                         {"condition": "noise_0.05", "sensitivity_drop_ci_lower": -0.02,
+                          "sensitivity_drop_ci_upper": 0.02, "auroc_drop_ci_lower": 0.01,
+                          "auroc_drop_ci_upper": 0.04}]}
+    assert _unsettled_checks(ev, crit) == ["AC-4 view=PA", "AC-7 noise_0.05 auroc drop"]
+
+
+def test_view_tag_caveat_only_for_the_per_view_rule():
+    assert _view_tag_caveat({"threshold_mode": "global", "threshold_probability": 0.2}) is None
+    assert _view_tag_caveat(None) is None
+    text = _view_tag_caveat({"threshold_mode": "per_view", "threshold_probability": 0.2,
+                             "threshold_by_view": {"AP": 0.4, "PA": 0.05}})
+    assert "8-fold" in text and "AP ≥ 0.4000 vs PA ≥ 0.0500" in text

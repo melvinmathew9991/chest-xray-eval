@@ -105,6 +105,9 @@ report:
   # scored before any test result was seen, so its test estimate is unbiased. Each folder needs evaluation.json and
   # acceptance.json. Empty list = the test split was scored once.
   prior_test_runs: [reports/runs/v1-baseline, reports/runs/v2]
+  # Illustrative worklist prevalences: PPV/NPV at each, by Bayes' rule from the test sensitivity and specificity.
+  # Assumptions for the reader, not measurements; the measured PPV/NPV (at the test prevalence) is reported too.
+  ppv_prevalences: [0.05, 0.10]
 
 failure:
   small_opacity_percentile: 25   # "small" = box area below this percentile of test positives

@@ -296,3 +296,18 @@
 - `dvc commit` recorded the new dependencies; **no stage was rerun**. In `dvc.lock`, 25 entries were added and none changed. Each new data dependency has the same hash as the output its producing stage recorded, so the stages ran with exactly these files.
 - Checks: `ruff` clean, 71 tests pass, `verify_report.py` passes, `dvc status` up to date.
 
+
+## Sprint 18: Report integrity fixes from the data-science audit (2026-12-16)
+
+**Why**
+- A data-science audit found one error in the published model card and four gaps in what the report tells a reader. The verdicts were not in question; the report's completeness was.
+
+**Done**
+- **Model card error:** the architecture line printed `{p['train']['image_size']}` instead of "224" (missing f-prefix since the model card was first written, so also in `v1.0.0`). `verify_report.py` could not catch it, because it re-renders the same template. New test: no rendered document may contain a brace. Report §2 also printed a raw Python dict for the positive rate by view; now plain text.
+- **PPV/NPV:** the evaluate stage now reports PPV and NPV with patient-bootstrap CIs at the test prevalence (0.461 and 0.933). The report and model card add PPV/NPV at illustrative worklist prevalences of 5% and 10% (`report.ppv_prevalences`), by Bayes' rule from the test sensitivity and specificity (PPV 0.134 and 0.246).
+- **Statistical resolution of the verdicts:** subgroup gaps and robustness drops now carry paired 95% CIs (subgroup and overall, or clean and perturbed, recomputed on the same resample of patients). The verdicts still use the point estimates, as the locked criteria define. A new limitation lists the checks whose CI includes the limit: AC-4 sex=F and age 60–79, AC-5 age 60–79 and view=PA.
+- **View-label dependency of D-1:** the report and model card state that the per-view rule needs a correct PA/AP label for every image at use; the frozen thresholds differ about 8-fold (AP ≥ 0.4036, PA ≥ 0.0504).
+- **Further disclosures:** each architecture was trained once (seed-to-seed variation not measured; validation AUROCs differ by 0.0033); training used 961 train-split images outside the intended-use cohort, while selection, calibration, thresholds and results use the intended-use cohort only; the model card names the much higher false-positive rate on "Not Normal" negatives (0.435) than on "Normal" ones (0.069).
+- `dvc.yaml`: the report stage declares `cohorts.min_age`, `cohorts.max_age` and `cohorts.views` (caught by the sprint-17 test).
+- `dvc repro report`: only evaluate, gradcam_check, failure_modes and report ran. Nothing was retrained and the test predictions were not remade. `acceptance.json`, `gradcam.json` and the failure-mode outputs are byte-identical; `evaluation.json` gained only new fields (108 lines added, none changed); no figure changed.
+- Checks: `ruff` clean, 76 tests pass, `verify_report.py` passes, `dvc status` up to date.
