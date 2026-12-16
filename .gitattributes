@@ -1,0 +1,11 @@
+# Text files are stored and checked out with LF line endings on every system, whatever
+# core.autocrlf says. dvc.lock records hashes of the exact bytes of pipeline inputs and
+# outputs, so their line endings must not depend on the platform.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.dcm binary
+*.npy binary
+*.parquet binary
+*.pt binary
