@@ -189,8 +189,14 @@ stages:
       - reports/frozen/operating_point.json
       - models/densenet121/best.pt
       - models/resnet50/best.pt
+      - data/processed/splits.parquet
       - data/processed/image_cache.npy
+      - data/processed/image_cache_index.parquet
     params:
+      - seed
+      - train.archs
+      - train.amp
+      - eval.batch_size
       - eval.noise_sigma
       - eval.contrast_factors
     outs:
@@ -200,6 +206,7 @@ stages:
   evaluate:
     cmd: python -m cxr_eval.stages.evaluate
     deps:
+      - data/processed/splits.parquet
       - src/cxr_eval/eval
       - src/cxr_eval/stats
       - src/cxr_eval/stages/evaluate.py
@@ -216,6 +223,7 @@ stages:
       - data/processed/predictions/test_densenet121.parquet
       - data/processed/predictions/test_resnet50.parquet
     params:
+      - seed
       - eval
       - cohorts
     metrics:
@@ -230,6 +238,9 @@ stages:
   gradcam_check:
     cmd: python -m cxr_eval.stages.gradcam_check
     deps:
+      - data/processed/splits.parquet
+      - data/processed/image_cache.npy
+      - data/processed/image_cache_index.parquet
       - src/cxr_eval/eval/gradcam.py
       - src/cxr_eval/eval/operating_point.py
       - src/cxr_eval/stages/gradcam_check.py
@@ -252,6 +263,8 @@ stages:
       - data/processed/predictions/test_densenet121.parquet
       - data/processed/predictions/test_resnet50.parquet
     params:
+      - seed
+      - eval.batch_size
       - eval.gradcam_review_sample
     metrics:
       - reports/eval/gradcam.json:
@@ -260,6 +273,7 @@ stages:
   failure_modes:
     cmd: python -m cxr_eval.stages.failure_modes
     deps:
+      - data/processed/splits.parquet
       - src/cxr_eval/stages/failure_modes.py
       - src/cxr_eval/stages/common.py
       - src/cxr_eval/eval/operating_point.py
@@ -299,6 +313,7 @@ stages:
       - src/cxr_eval/config.py
       - reports/data/split_summary.json
       - reports/data/risk_assessment.json
+      - reports/data/nih_mapping_check.json
       - reports/annotation/annotation_quality.json
       - reports/frozen/operating_point.json
       - reports/training
@@ -312,8 +327,18 @@ stages:
       - reports/runs/v2/acceptance.json
     params:
       - run_label
+      - seed
+      - train.archs
+      - train.pretrained
+      - train.image_size
+      - train.lr
+      - train.epochs
       - eval.criteria
+      - eval.n_boot
+      - eval.target_specificity
       - eval.noise_sigma
+      - cohorts.min_pos_for_evaluable
+      - cohorts.min_neg_for_evaluable
       - report
     outs:
       - reports/eval/acceptance.json:
