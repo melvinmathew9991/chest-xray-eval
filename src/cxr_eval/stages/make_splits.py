@@ -66,7 +66,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
     }
     write_json(summary, reports / "split_summary.json")
     test_counts = evaluability(intended[intended["split"] == "test"], params["cohorts"])
-    test_counts.to_csv(reports / "test_subgroup_counts.csv", index=False)
+    test_counts.to_csv(reports / "test_subgroup_counts.csv", index=False, lineterminator="\n")
     return summary
 
 

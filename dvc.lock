@@ -107,8 +107,8 @@ stages:
       size: 2869
     - path: src/cxr_eval/stages/make_splits.py
       hash: md5
-      md5: 369621f7d44050b9cd10bc372e97e1d6
-      size: 3198
+      md5: 194dc677b75e58510936e9234e1c65dc
+      size: 3219
     params:
       params.yaml:
         cohorts:
@@ -165,8 +165,8 @@ stages:
       size: 6512
     - path: src/cxr_eval/stages/assess_data_risk.py
       hash: md5
-      md5: 39c292c793e5420338d3588673bb32a1
-      size: 9692
+      md5: fb532d704863313d652bd90a2df3bcd8
+      size: 9829
     - path: src/cxr_eval/viz.py
       hash: md5
       md5: ca6daf76c626a3cd77935e8b42969e66
@@ -226,8 +226,8 @@ stages:
       size: 4142
     - path: src/cxr_eval/stages/annotation_quality.py
       hash: md5
-      md5: f01df060c25577dfcf412a39db8dff08
-      size: 6901
+      md5: 103dd1e632f8ccb3e56e2aa80c64f99f
+      size: 6957
     - path: src/cxr_eval/stats/bootstrap.py
       hash: md5
       md5: 9a5cbcfdf0007e9d17e3dbccac43eba3
@@ -315,8 +315,8 @@ stages:
       size: 4550931
     - path: src/cxr_eval/model
       hash: md5
-      md5: da6c542245d5e634b435bac0f95cb97b.dir
-      size: 16959
+      md5: 73846ca26e40d780a783a76aee1a09e5.dir
+      size: 16973
       nfiles: 4
     - path: src/cxr_eval/stages/train_model.py
       hash: md5
@@ -377,8 +377,8 @@ stages:
       size: 4550931
     - path: src/cxr_eval/model
       hash: md5
-      md5: da6c542245d5e634b435bac0f95cb97b.dir
-      size: 16959
+      md5: 73846ca26e40d780a783a76aee1a09e5.dir
+      size: 16973
       nfiles: 4
     - path: src/cxr_eval/stages/train_model.py
       hash: md5
@@ -486,8 +486,8 @@ stages:
       size: 854
     - path: src/cxr_eval/model
       hash: md5
-      md5: da6c542245d5e634b435bac0f95cb97b.dir
-      size: 16959
+      md5: 73846ca26e40d780a783a76aee1a09e5.dir
+      size: 16973
       nfiles: 4
     - path: src/cxr_eval/stages/predict_test.py
       hash: md5
@@ -530,8 +530,8 @@ stages:
       nfiles: 5
     - path: src/cxr_eval/stages/evaluate.py
       hash: md5
-      md5: 0e48d147cbe862d2227f1173a6780199
-      size: 8941
+      md5: b1a8278ee51d1c5d70caf742fc8d4aa4
+      size: 9025
     - path: src/cxr_eval/stats
       hash: md5
       md5: 4f902eff57e04d86a033a69528d55a82.dir
@@ -625,8 +625,8 @@ stages:
       size: 2643
     - path: src/cxr_eval/stages/gradcam_check.py
       hash: md5
-      md5: ff781b932160aa093950a08e7b3c9fb3
-      size: 6287
+      md5: 7f246e8c274ffefc05d4a86dbeb20adc
+      size: 6308
     params:
       params.yaml:
         eval.gradcam_review_sample: 50
@@ -664,8 +664,8 @@ stages:
       size: 2643
     - path: src/cxr_eval/stages/failure_modes.py
       hash: md5
-      md5: aa045de06975310c9427d06ad52507f5
-      size: 5283
+      md5: 0c7c7d6a991c0353dd7b7cbdee491ba3
+      size: 5325
     params:
       params.yaml:
         failure:
@@ -724,8 +724,8 @@ stages:
       nfiles: 4
     - path: src/cxr_eval/stages/report.py
       hash: md5
-      md5: 9669df9dd79a2c0bcca868f7d8912671
-      size: 1144
+      md5: a2267bfbeac3fb6783e9d6dbaadeab5f
+      size: 1172
     params:
       params.yaml:
         eval.criteria:
