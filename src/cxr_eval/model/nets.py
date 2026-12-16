@@ -34,7 +34,9 @@ def gradcam_layer(model: nn.Module, arch: str) -> nn.Module:
 
 
 def load_checkpoint(path, device: torch.device | str = "cpu") -> tuple[nn.Module, dict]:
-    ckpt = torch.load(path, map_location=device, weights_only=False)
+    """Load a checkpoint written by the train stage. weights_only=True refuses pickled code,
+    so a tampered or foreign .pt file raises instead of executing."""
+    ckpt = torch.load(path, map_location=device, weights_only=True)
     model = build_model(ckpt["arch"], pretrained=False)
     model.load_state_dict(ckpt["state_dict"])
     return model.to(device).eval(), ckpt

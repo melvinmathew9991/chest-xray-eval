@@ -315,8 +315,8 @@ stages:
       size: 4550931
     - path: src/cxr_eval/model
       hash: md5
-      md5: 19539df326e0eb15775e039365212dfc.dir
-      size: 17119
+      md5: a8715e64b97a658df1526772cb215682.dir
+      size: 17281
       nfiles: 4
     - path: src/cxr_eval/stages/train_model.py
       hash: md5
@@ -377,8 +377,8 @@ stages:
       size: 4550931
     - path: src/cxr_eval/model
       hash: md5
-      md5: 19539df326e0eb15775e039365212dfc.dir
-      size: 17119
+      md5: a8715e64b97a658df1526772cb215682.dir
+      size: 17281
       nfiles: 4
     - path: src/cxr_eval/stages/train_model.py
       hash: md5
@@ -486,8 +486,8 @@ stages:
       size: 883
     - path: src/cxr_eval/model
       hash: md5
-      md5: 19539df326e0eb15775e039365212dfc.dir
-      size: 17119
+      md5: a8715e64b97a658df1526772cb215682.dir
+      size: 17281
       nfiles: 4
     - path: src/cxr_eval/stages/predict_test.py
       hash: md5
