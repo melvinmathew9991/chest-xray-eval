@@ -34,7 +34,7 @@ def _load(root: Path, rel: str) -> dict | None:
 
 
 def load_context(params: dict, root: Path) -> dict:
-    ctx = {k: _load(root, v) for k, v in SOURCES.items()}
+    ctx: dict = {k: _load(root, v) for k, v in SOURCES.items()}
     ctx["histories"] = {a: _load(root, f"reports/training/history_{a}.json") for a in params["train"]["archs"]}
     ctx["acceptance"] = verdicts(ctx["evaluation"], ctx["gradcam"], params["eval"]["criteria"])
     ev, gc = ctx["evaluation"], ctx["gradcam"]
@@ -46,8 +46,57 @@ def load_context(params: dict, root: Path) -> dict:
         ctx["acceptance"]["original_rule"] = original
     ctx["review"] = manual_review_counts(root)
     ctx["fn_review"] = manual_review_counts(root, REVIEW_SHEETS["false_negatives"])
+    ctx["prior_runs"] = load_prior_runs(root, params["report"]["prior_test_runs"])
     ctx["params"] = params
     return ctx
+
+
+def load_prior_runs(root: Path, folders: list[str]) -> list[dict]:
+    """Saved results of earlier runs that scored the same test split, oldest first. A missing file is an error:
+    the report must never claim a single test scoring because a snapshot went missing."""
+    runs = []
+    for rel in folders:
+        files = {name: root / rel / f"{name}.json" for name in ("evaluation", "acceptance")}
+        missing = [str(p) for p in files.values() if not p.exists()]
+        if missing:
+            raise FileNotFoundError(f"prior test run {rel}: missing {', '.join(missing)}")
+        runs.append({"name": Path(rel).name, "path": rel,
+                     **{k: json.loads(p.read_text(encoding="utf-8")) for k, p in files.items()}})
+    return runs
+
+
+def _prior_runs_section(prior: list[dict], ev: dict | None) -> list[str]:
+    """Report subsection: the pre-registered run's test results, then every scoring of the same test split."""
+    first = prior[0]
+    o, acc = first["evaluation"]["overall"], first["acceptance"]
+    L = [f"### Pre-registered run ({first['name']}): first scoring of the test split", "",
+         f"Trained and frozen under the original plan, with the original single threshold, and scored before any test "
+         f"result had been seen, so this is the unbiased test estimate. Model {first['evaluation']['selected_arch']}: "
+         f"AUROC {ci(o['auroc'])}, sensitivity {ci(o['sensitivity'])}, specificity {ci(o['specificity'])}, "
+         f"ECE (temperature-scaled) {ci(o['ece_temperature_scaled'])}. Verdict: {acc['primary_verdict']}"
+         f"{_failed_text(acc['criteria'])}. Saved in `{first['path']}/`.", "",
+         "Every scoring of the same test split (each run's own decision rule):", "",
+         "| Run | Model | AUROC (95% CI) | Sensitivity | Specificity | Criteria not met |", "|---|---|---|---|---|---|"]
+    rows = [(r["name"], r["evaluation"], r["acceptance"]) for r in prior]
+    if ev:
+        rows.append(("this run", ev, None))
+    for name, e, a in rows:
+        failed = ", ".join(c["id"] for c in a["criteria"] if c["status"] == "fail") if a else "see table above"
+        L.append(f"| {name} | {e['selected_arch']} | {ci(e['overall']['auroc'])} | "
+                 f"{f(e['overall']['sensitivity']['point'])} | {f(e['overall']['specificity']['point'])} | "
+                 f"{failed or 'none'} |")
+    return L + [""]
+
+
+def _prior_runs_sentence(prior: list[dict]) -> str:
+    """Methods sentence on how often the test split was scored."""
+    if not prior:
+        return "The test set was scored once after freezing."
+    names = ", ".join(r["name"] for r in prior)
+    return (f"This model's test predictions were made once, after freezing. The same test split had already been "
+            f"scored for {len(prior)} earlier run(s) ({names}), and the training changes in this run were chosen after "
+            f"seeing those results, so its test estimates are somewhat optimistic. The pre-registered run "
+            f"({prior[0]['name']}) was frozen and scored before any test result was seen; its results are in §4.")
 
 
 # Owner-filled review sheets (private): path relative to the root, and the column the reviewer fills.
@@ -161,11 +210,12 @@ def render_report(ctx: dict) -> str:
               f"up to {p['train']['epochs']} epochs with early stopping on validation AUROC. "
               f"Experiment tracking: {any_h['tracking']} (Azure ML not used).", ""]
     if op:
-        L += [f"Model selected on validation AUROC: {op['candidates_val_auroc']} → **{op['selected_arch']}**. "
+        cands = ", ".join(f"{a} {f(v, 4)}" for a, v in op["candidates_val_auroc"].items())
+        L += [f"Model selected on validation AUROC ({cands}) → **{op['selected_arch']}**. "
               f"Temperature scaling fitted on validation (T = {f(op['temperature'])}). Decision rule frozen on validation "
               f"({_threshold_text(op)}) at target specificity {op['target_specificity']} "
               f"(validation specificity {f(op['val_specificity_at_threshold'])}, "
-              f"sensitivity {f(op['val_sensitivity_at_threshold'])}). The test set was scored once after freezing. "
+              f"sensitivity {f(op['val_sensitivity_at_threshold'])}). {_prior_runs_sentence(ctx['prior_runs'])} "
               f"95% CIs: patient-level percentile bootstrap, {p['eval']['n_boot']} resamples.", ""]
     else:
         L += ["Training not run.", ""]
@@ -189,6 +239,8 @@ def render_report(ctx: dict) -> str:
         for r in orig["criteria"]:
             L.append(f"| {r['id']} | {r['criterion']} | {r['result']} | {_status_word(r['status'])} |")
         L += ["", f"**Overall under the original rule: {orig['primary_verdict']}.**", ""]
+    if ctx["prior_runs"]:
+        L += _prior_runs_section(ctx["prior_runs"], ev)
 
     if ev:
         L += ["### Subgroups", "", "| Subgroup | n (pos) | Sensitivity (95% CI) | AUROC (95% CI) | Gap sens / AUROC |",
@@ -280,6 +332,14 @@ def render_report(ctx: dict) -> str:
         L.append(f"- Criteria not met: {', '.join(failed)}. Reported as not met; criteria were not changed after results.")
     if not_eval:
         L.append(f"- Criteria not evaluated: {', '.join(not_eval)}.")
+    prior = ctx["prior_runs"]
+    if prior:
+        L.append(f"- The test split was scored for {len(prior) + 1} training runs; every change after "
+                 f"{prior[0]['name']} was chosen with earlier test results in view, so this run's test estimates are "
+                 f"somewhat optimistic. {prior[0]['name']} (§4) is the unbiased estimate; an unbiased estimate for this "
+                 "model needs a test set it has never been scored on, ideally from another institution.")
+    L.append("- Validation data were used for early stopping, model selection, temperature and thresholds, so the "
+             "validation figures in §3 are optimistic; only test figures are reported as results.")
     L += ["- Single public dataset from one institution (NIH Clinical Center); no external validation.",
           "- Reference standard is an image-only radiologist read of possible pneumonia, not a clinical diagnosis.",
           "- RSNA prevalence is enriched by design, so positive predictive value in a real worklist would be lower.",
@@ -302,6 +362,12 @@ def render_report(ctx: dict) -> str:
                 L.append(f"- Under {r['condition']}, specificity at the frozen rule falls from {f(clean_spec)} to "
                          f"{f(r['specificity'])}: the ranking may hold while the operating point moves. AC-7/AC-8 "
                          "check only sensitivity and AUROC.")
+        trained_sigma = (ctx["histories"].get(op["selected_arch"]) or {}).get("noise_aug_max_sigma") if op else None
+        test_sigma = p["eval"]["noise_sigma"]
+        if trained_sigma and test_sigma <= trained_sigma:
+            L.append(f"- AC-7 tests Gaussian noise (σ = {test_sigma}) of the same type, and within the range, used in "
+                     f"training augmentation (σ ≤ {trained_sigma}). A pass shows robustness to that noise, not general "
+                     "robustness to image degradation.")
     L.append("")
     L += ["## 9. Reproducibility", "",
           "`dvc repro` rebuilds every number from the raw download (README §2–3). Source files: "
@@ -351,6 +417,15 @@ def render_model_card(ctx: dict) -> str:
         if weakest:
             w = min(weakest, key=lambda g: g["sensitivity_gap"])
             L.append(f"- Weakest subgroup by sensitivity: {w['subgroup']} ({ci(w['sensitivity'])})")
+        prior = ctx["prior_runs"]
+        if prior:
+            first = prior[0]
+            po, pa = first["evaluation"]["overall"], first["acceptance"]
+            L.append(f"- Test-split reuse: the same test split was scored for {len(prior)} earlier run(s), which "
+                     "informed this model, so the figures above are somewhat optimistic. Pre-registered run "
+                     f"({first['name']}, scored first): AUROC {ci(po['auroc'])}, sensitivity "
+                     f"{f(po['sensitivity']['point'])}, specificity {f(po['specificity']['point'])}; "
+                     f"{pa['primary_verdict']}{_failed_text(pa['criteria'])}.")
     else:
         L.append("- Not evaluated.")
     L += ["", "## Caveats and ethical considerations", "",

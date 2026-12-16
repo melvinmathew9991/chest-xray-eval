@@ -19,4 +19,5 @@ def smoke_params(params: dict) -> dict:
     p["annotation"]["n_boot"] = 100
     p["eval"].update(n_boot=100, batch_size=32, gradcam_review_sample=4)
     p["failure"]["review_sheet_size"] = 5
+    p["report"]["prior_test_runs"] = []  # a synthetic run has no earlier test scorings
     return p

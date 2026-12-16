@@ -972,6 +972,22 @@ stages:
       hash: md5
       md5: 1a7a54b9d9e3dbf0faf4a195b660d792
       size: 854
+    - path: reports/runs/v1-baseline/acceptance.json
+      hash: md5
+      md5: d72d8622f84a503e0bb7a3850a296199
+      size: 2255
+    - path: reports/runs/v1-baseline/evaluation.json
+      hash: md5
+      md5: 16afa2e3aeec63c958511e8f8862e815
+      size: 7689
+    - path: reports/runs/v2/acceptance.json
+      hash: md5
+      md5: dbbc01234214c64d6db45b2ef6a6ba06
+      size: 2270
+    - path: reports/runs/v2/evaluation.json
+      hash: md5
+      md5: a3c441407cb427706194b1c24ca08b05
+      size: 7692
     - path: reports/training
       hash: md5
       md5: a0421f5189d70b3b194b4fa33a3de2e0.dir
@@ -983,8 +999,8 @@ stages:
       size: 1441
     - path: src/cxr_eval/report
       hash: md5
-      md5: ac1a62dba7ee7bb605b8c1f0775011eb.dir
-      size: 28696
+      md5: 455d27dff6cdd670548d538d7dced426.dir
+      size: 33920
       nfiles: 4
     - path: src/cxr_eval/stages/common.py
       hash: md5
@@ -1006,16 +1022,21 @@ stages:
           robust_sensitivity_drop_max: 0.05
           robust_auroc_drop_max: 0.03
           pointing_game_min: 0.6
+        eval.noise_sigma: 0.05
+        report:
+          prior_test_runs:
+          - reports/runs/v1-baseline
+          - reports/runs/v2
         run_label: ''
     outs:
     - path: reports/MODEL_CARD.md
       hash: md5
-      md5: 1be82914238adbc649d07fbfb1453f53
-      size: 2039
+      md5: ec73c5945246de19498d807c26dd5a8a
+      size: 2358
     - path: reports/REPORT.md
       hash: md5
-      md5: 76043da1c15769b6fa47102fe1ae94e9
-      size: 9447
+      md5: 7c405f956f542baa1dd33c502c996c42
+      size: 11454
     - path: reports/eval/acceptance.json
       hash: md5
       md5: a5c1983d6ac0201e6f57473d59b4f7c9

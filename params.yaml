@@ -99,6 +99,13 @@ eval:
     robust_auroc_drop_max: 0.03
     pointing_game_min: 0.60
 
+report:
+  # Earlier real-data runs whose test results were seen before the current model and decision rule were frozen
+  # (docs/SPRINT_LOG.md). The first entry is the pre-registered run: trained and frozen under the original plan and
+  # scored before any test result was seen, so its test estimate is unbiased. Each folder needs evaluation.json and
+  # acceptance.json. Empty list = the test split was scored once.
+  prior_test_runs: [reports/runs/v1-baseline, reports/runs/v2]
+
 failure:
   small_opacity_percentile: 25   # "small" = box area below this percentile of test positives
   low_contrast_percentile: 10    # "low contrast" = pixel std below this percentile of the test cohort

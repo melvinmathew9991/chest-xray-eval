@@ -267,3 +267,19 @@
 - New tests: the unfilled, filled and missing-column cases for both sheets, and the smoke report states both reviews as not evaluated (65 tests).
 - `dvc repro report`: **only the report stage ran.** `REPORT.md` changed in two lines (sections 5 and 7); `MODEL_CARD.md` and `acceptance.json` are byte-identical. No number, verdict or criterion changed; nothing was retrained and the test split was not scored again.
 - README: the manual-review section states the status. Checks: `ruff` clean, 65 tests pass, `verify_report.py` passes, `dvc status` up to date.
+
+## Sprint 16: Test-split reuse disclosed in the report (2026-12-16)
+
+**Why**
+- A project audit found that `REPORT.md` said "The test set was scored once after freezing". That holds for each run, but the same test split was scored for v1, v2 and v3, and the v2/v3 training changes were chosen after seeing v1 test results (see the v2 caveat above). The sprint log said so; the report and model card did not.
+- The same audit found two caveats missing from the report: AC-7 tests noise of the type and size used in training augmentation, and validation data were used for early stopping, selection, temperature and thresholds.
+
+**Done**
+- `params.yaml`: `report.prior_test_runs` lists the earlier runs that scored the same test split (`v1-baseline`, `v2`); the first is the pre-registered run. The report stage reads their saved `evaluation.json` and `acceptance.json` (now DVC dependencies) and fails if one is missing. The smoke run sets the list to empty.
+- `REPORT.md` §3 states the earlier scorings instead of "scored once". §4 has a new subsection with the pre-registered run (v1) results, the unbiased estimate, and a table of every scoring of the test split. §8 adds the test-reuse, validation-optimism and AC-7 caveats. The model-selection line no longer prints a raw Python dict.
+- `MODEL_CARD.md`: a test-split-reuse line with the pre-registered result.
+- README status: the pre-registered v1 result and the test-reuse note.
+- New tests: the disclosure sentence and table, a missing snapshot file fails loudly, and the report stage depends on every listed snapshot file (68 tests).
+- `dvc repro report`: **only the report stage ran.** `acceptance.json` is byte-identical; no number, verdict or criterion changed, nothing was retrained and the test split was not scored again. Every v1/v2 figure in the report is read from `reports/runs/`.
+- Checks: `ruff` clean, 68 tests pass, `verify_report.py` passes, `dvc status` up to date.
+

@@ -26,6 +26,9 @@ The pipeline has been run on the real RSNA data (2026-12-11). Four runs are reco
 | Sensitivity / specificity, original single threshold | 0.880 / 0.724 |
 | Calibration (ECE, temperature-scaled) | 0.022 |
 | **Verdict** | **Does not meet primary criteria** under either rule: AC-1 sensitivity fails with D-1, AC-4 (PA-view sensitivity 0.644) fails with the original rule. All other criteria pass. |
+| Pre-registered run v1 (first scoring of the test split, unbiased) | AUROC 0.897 (95% CI 0.879–0.913), sensitivity 0.884, specificity 0.744; does not meet primary criteria (AC-4, AC-6, AC-7 not met) |
+
+**Test-split reuse:** the same test split was scored for v1, v2 and v3, and the v2/v3 training changes were chosen after seeing v1's test results. The v3 figures above are therefore somewhat optimistic; v1, frozen and scored before any change, is the unbiased estimate. The report shows every scoring of the split.
 
 The limiting factor is discrimination within each view (test AUROC about 0.87 for PA and for AP): the single threshold reached 0.88 sensitivity only by letting AP specificity fall to 0.43. Small opacities are over-represented among missed cases.
 
@@ -48,7 +51,7 @@ pip install -r requirements.txt
 pip install -e .
 
 python -c "import torch; print(torch.cuda.is_available())"   # must print True for GPU training
-pytest                                                      # 65 tests on synthetic data, ~2 min on a laptop CPU
+pytest                                                      # 68 tests on synthetic data, ~2 min on a laptop CPU
 python scripts/smoke_test.py                                # whole pipeline on synthetic data + report check
 ```
 
@@ -147,7 +150,7 @@ src/cxr_eval/
   pipeline.py, smoke.py, viz.py, config.py
 scripts/      download_data, inspect_mapping, smoke_test, verify_report
 notebooks/    01_explore_results.ipynb (reads the outputs only; needs `pip install jupyter`)
-tests/        65 tests + synthetic DICOM fixture
+tests/        68 tests + synthetic DICOM fixture
 docs/         acceptance criteria, data risks, annotation method, sprint log
 configs/      Azure ML job (unused)
 ```

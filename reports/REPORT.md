@@ -24,7 +24,7 @@ RSNA Pneumonia Detection Challenge training images, split 70/15/15 by **nih_pati
 
 ImageNet-pretrained densenet121, resnet50 fine-tuned at 224 px (PyTorch 2.6.0+cu124, device cuda, mixed precision True, seed 42), unweighted BCE, Gaussian-noise augmentation (σ ≤ 0.05), AdamW lr 0.0001, up to 15 epochs with early stopping on validation AUROC. Experiment tracking: mlflow (Azure ML not used).
 
-Model selected on validation AUROC: {'densenet121': 0.8775, 'resnet50': 0.8808} → **resnet50**. Temperature scaling fitted on validation (T = 1.453). Decision rule frozen on validation (per-view thresholds (deviation D-1): AP ≥ 0.4036, PA ≥ 0.0504; original single threshold 0.1787) at target specificity 0.7 (validation specificity 0.700, sensitivity 0.803). The test set was scored once after freezing. 95% CIs: patient-level percentile bootstrap, 2000 resamples.
+Model selected on validation AUROC (densenet121 0.8775, resnet50 0.8808) → **resnet50**. Temperature scaling fitted on validation (T = 1.453). Decision rule frozen on validation (per-view thresholds (deviation D-1): AP ≥ 0.4036, PA ≥ 0.0504; original single threshold 0.1787) at target specificity 0.7 (validation specificity 0.700, sensitivity 0.803). This model's test predictions were made once, after freezing. The same test split had already been scored for 2 earlier run(s) (v1-baseline, v2), and the training changes in this run were chosen after seeing those results, so its test estimates are somewhat optimistic. The pre-registered run (v1-baseline) was frozen and scored before any test result was seen; its results are in §4. 95% CIs: patient-level percentile bootstrap, 2000 resamples.
 
 ## 4. Results against acceptance criteria (test set, intended-use cohort)
 
@@ -61,6 +61,18 @@ Deviation D-1 (`docs/ACCEPTANCE_CRITERIA.md` §9) replaced the single threshold 
 | AC-9 | Grad-CAM pointing game | 0.628 on 758 true positives (random-point chance 0.138) | **PASS** |
 
 **Overall under the original rule: does not meet primary criteria.**
+
+### Pre-registered run (v1-baseline): first scoring of the test split
+
+Trained and frozen under the original plan, with the original single threshold, and scored before any test result had been seen, so this is the unbiased test estimate. Model resnet50: AUROC 0.897 (0.879–0.913), sensitivity 0.884 (0.848–0.911), specificity 0.744 (0.720–0.770), ECE (temperature-scaled) 0.115 (0.102–0.128). Verdict: does not meet primary criteria; AC-4, AC-6, AC-7 not met. Saved in `reports/runs/v1-baseline/`.
+
+Every scoring of the same test split (each run's own decision rule):
+
+| Run | Model | AUROC (95% CI) | Sensitivity | Specificity | Criteria not met |
+|---|---|---|---|---|---|
+| v1-baseline | resnet50 | 0.897 (0.879–0.913) | 0.884 | 0.744 | AC-4, AC-6, AC-7 |
+| v2 | densenet121 | 0.867 (0.845–0.887) | 0.846 | 0.745 | AC-1, AC-4, AC-5, AC-9 |
+| this run | resnet50 | 0.900 (0.883–0.916) | 0.822 | 0.720 | see table above |
 
 ### Subgroups
 
@@ -102,6 +114,8 @@ Manual review of the most confident misses: not evaluated (review sheet not fill
 ## 8. Limitations and residual risks
 
 - Criteria not met with deviation D-1: AC-1; under the original single-threshold rule: AC-4. The decision rule (not the acceptance thresholds) was changed after test results had been seen (`docs/ACCEPTANCE_CRITERIA.md` §9), so test estimates are somewhat optimistic.
+- The test split was scored for 3 training runs; every change after v1-baseline was chosen with earlier test results in view, so this run's test estimates are somewhat optimistic. v1-baseline (§4) is the unbiased estimate; an unbiased estimate for this model needs a test set it has never been scored on, ideally from another institution.
+- Validation data were used for early stopping, model selection, temperature and thresholds, so the validation figures in §3 are optimistic; only test figures are reported as results.
 - Single public dataset from one institution (NIH Clinical Center); no external validation.
 - Reference standard is an image-only radiologist read of possible pneumonia, not a clinical diagnosis.
 - RSNA prevalence is enriched by design, so positive predictive value in a real worklist would be lower.
@@ -110,6 +124,7 @@ Manual review of the most confident misses: not evaluated (review sheet not fill
 - Grad-CAM shows where the model's evidence is, not why; the pointing game uses boxes only on positives.
 - Discrimination within each view (AUROC PA 0.870, AP 0.871) is the limit: neither the single threshold nor per-view thresholds meet every primary criterion. Input was 224 px; a higher input resolution (e.g. 512 px, to help with small opacities) is future work. It would need the model, temperature and threshold frozen on validation first, and a fresh or explicitly disclosed reuse of the test split.
 - Under noise_0.05, specificity at the frozen rule falls from 0.720 to 0.425: the ranking may hold while the operating point moves. AC-7/AC-8 check only sensitivity and AUROC.
+- AC-7 tests Gaussian noise (σ = 0.05) of the same type, and within the range, used in training augmentation (σ ≤ 0.05). A pass shows robustness to that noise, not general robustness to image degradation.
 
 ## 9. Reproducibility
 
