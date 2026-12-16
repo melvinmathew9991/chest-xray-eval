@@ -87,7 +87,7 @@ Secondary model densenet121 (reported only): test AUROC 0.894 (0.876–0.911).
 
 Grad-CAM peak inside a radiologist box for 0.645 of 708 test true positives (a random point would hit 0.139). Mean share of Grad-CAM mass in the outer image border (where markers and text sit): 0.171. 3 of 708 maps were empty (no positive activation); they count as misses in the pointing game and are left out of the border share.
 
-Manual review of random Grad-CAM maps: pending owner review.
+Manual review of random Grad-CAM maps: not evaluated (review sheet not filled).
 
 ## 6. Annotation quality
 
@@ -96,6 +96,8 @@ RSNA radiologist label vs NIH text-mined label (Pneumonia/Consolidation/Infiltra
 ## 7. Failure modes
 
 153 false negatives of 861 test positives. Candidate causes most over-represented among misses (share among FN vs TP): age_80_plus 0.03 vs 0.01; small_opacity 0.49 vs 0.20; nih_not_pneumonia_like 0.42 vs 0.24. 27 misses carry no tag. Tags are hypotheses for manual review.
+
+Manual review of the most confident misses: not evaluated (review sheet not filled).
 
 ## 8. Limitations and residual risks
 

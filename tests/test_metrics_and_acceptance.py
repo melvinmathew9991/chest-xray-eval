@@ -12,7 +12,7 @@ from cxr_eval.config import load_params
 from cxr_eval.eval import metrics as m
 from cxr_eval.report.acceptance import FAIL, NOT_EVALUATED, PASS, verdicts
 from cxr_eval.report.criteria_lock import check_locked
-from cxr_eval.report.render import _failed_text, f
+from cxr_eval.report.render import REVIEW_SHEETS, _failed_text, f, manual_review_counts
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -178,3 +178,25 @@ def test_failed_text_names_only_failed_criteria():
              {"id": "AC-4", "status": FAIL}, {"id": "AC-9", "status": NOT_EVALUATED}]
     assert _failed_text(crits) == "; AC-1, AC-4 not met"
     assert _failed_text([{"id": "AC-1", "status": PASS}]) == ""
+
+
+@pytest.mark.parametrize("name", sorted(REVIEW_SHEETS))
+def test_manual_review_unfilled_is_not_evaluated_and_filled_is_counted(tmp_path, name):
+    rel, column = REVIEW_SHEETS[name]
+    assert manual_review_counts(tmp_path, REVIEW_SHEETS[name]) == {"status": "not run"}
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True)
+    path.write_text(f"patientId,{column},notes\na,,\nb,,\nc,,\n", encoding="utf-8")
+    assert manual_review_counts(tmp_path, REVIEW_SHEETS[name])["status"] == "not evaluated (review sheet not filled)"
+    path.write_text(f"patientId,{column},notes\na,lungs,\nb, lungs ,\nc,,\n", encoding="utf-8")
+    result = manual_review_counts(tmp_path, REVIEW_SHEETS[name])
+    assert result == {"status": "done", "reviewed": 2, "sample_size": 3, "counts": {"lungs": 2}}
+
+
+def test_manual_review_sheet_without_its_column_fails_loudly(tmp_path):
+    rel, _ = REVIEW_SHEETS["gradcam"]
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True)
+    path.write_text("patientId,notes\na,\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="category"):
+        manual_review_counts(tmp_path)

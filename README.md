@@ -48,7 +48,7 @@ pip install -r requirements.txt
 pip install -e .
 
 python -c "import torch; print(torch.cuda.is_available())"   # must print True for GPU training
-pytest                                                      # 62 tests on synthetic data, ~2 min on a laptop CPU
+pytest                                                      # 65 tests on synthetic data, ~2 min on a laptop CPU
 python scripts/smoke_test.py                                # whole pipeline on synthetic data + report check
 ```
 
@@ -111,9 +111,11 @@ To run one stage: `dvc repro <stage>`. To see what is out of date: `dvc status`.
 
 ### Manual reviews (optional, recommended)
 
+**Status for the published results: not evaluated.** Neither sheet was filled, and the report says so. Both reviews are informational (no pass/fail), so no verdict depends on them.
+
 Two review sheets are written to `reports/private/` (git-ignored, because they point at patient images):
 - `gradcam_review.csv` + `gradcam_review/*.png`: fill the `category` column (`lungs`, `markers_or_text`, `tubes_or_lines`, `outside_thorax`, `other`), then `dvc repro report --force`. The counts appear in the report.
-- `false_negatives/false_negative_review.csv`: the most confident misses with their candidate-cause tags, for writing up failure modes.
+- `false_negatives/false_negative_review.csv`: the most confident misses with their candidate-cause tags; fill the `reviewer_cause` column, then `dvc repro report --force`. The counts appear in the report.
 
 ### Experiment tracking
 
@@ -145,7 +147,7 @@ src/cxr_eval/
   pipeline.py, smoke.py, viz.py, config.py
 scripts/      download_data, inspect_mapping, smoke_test, verify_report
 notebooks/    01_explore_results.ipynb (reads the outputs only; needs `pip install jupyter`)
-tests/        62 tests + synthetic DICOM fixture
+tests/        65 tests + synthetic DICOM fixture
 docs/         acceptance criteria, data risks, annotation method, sprint log
 configs/      Azure ML job (unused)
 ```

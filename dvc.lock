@@ -983,8 +983,8 @@ stages:
       size: 1441
     - path: src/cxr_eval/report
       hash: md5
-      md5: 516278c35ed0263b589a9717e0f96ac7.dir
-      size: 27770
+      md5: ac1a62dba7ee7bb605b8c1f0775011eb.dir
+      size: 28696
       nfiles: 4
     - path: src/cxr_eval/stages/common.py
       hash: md5
@@ -1014,8 +1014,8 @@ stages:
       size: 2039
     - path: reports/REPORT.md
       hash: md5
-      md5: a80ca2ef313c0e787467d6fad1303969
-      size: 9342
+      md5: 76043da1c15769b6fa47102fe1ae94e9
+      size: 9447
     - path: reports/eval/acceptance.json
       hash: md5
       md5: a5c1983d6ac0201e6f57473d59b4f7c9
