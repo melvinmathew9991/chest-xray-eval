@@ -244,3 +244,15 @@
 - `dvc commit` recorded the new dependency; **no stage was rerun**. In `dvc.lock` only the 11 new entries were added; no existing hash, command or parameter changed.
 - New test: every stage whose module imports `cxr_eval.stages.common` lists it as a dependency (62 tests). It fails without the fix.
 - Checks: `ruff` clean, 62 tests pass, `verify_report.py` passes, `dvc status` up to date.
+
+## Sprint 14: Every imported module listed as a pipeline dependency (2026-12-16)
+
+**Why**
+- Sprint 13 covered only `common.py`. Stages also import other project modules that were not in their `dvc.yaml` dependencies: `config.py` (all stages), `data/rsna.py`, `data/nih_mapping.py`, `viz.py`, `eval/metrics.py`, and, in the later stages, helpers from other stage modules and from `model/`, `eval/` and `stats/`. A change to any of them did not make the affected stages out of date.
+
+**Done**
+- Rule: a stage depends on every project source file its module imports, directly or through other project modules. `dvc.yaml` now lists them all (54 entries added across 14 stages).
+- `dvc commit` recorded the new dependencies; **no stage was rerun**. In `dvc.lock` only new entries were added; no existing hash, command or parameter changed.
+- The sprint 13 test is generalised: it follows the imports of every stage module and fails if any imported file is not covered by the stage's dependencies. It fails without the fix.
+- Trade-off: a change to a shared module such as `viz.py` or `config.py` now marks more stages as out of date, which is the correct behaviour.
+- Checks: `ruff` clean, 62 tests pass, `verify_report.py` passes, `dvc status` up to date.
