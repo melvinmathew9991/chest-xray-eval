@@ -305,9 +305,16 @@ stages:
       - reports/eval/evaluation.json
       - reports/eval/gradcam.json
       - reports/failure/failure_modes.json
+      # report.prior_test_runs: saved results of earlier scorings of the same test split
+      - reports/runs/v1-baseline/evaluation.json
+      - reports/runs/v1-baseline/acceptance.json
+      - reports/runs/v2/evaluation.json
+      - reports/runs/v2/acceptance.json
     params:
       - run_label
       - eval.criteria
+      - eval.noise_sigma
+      - report
     outs:
       - reports/eval/acceptance.json:
           cache: false

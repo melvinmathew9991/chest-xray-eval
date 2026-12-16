@@ -2,17 +2,27 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 from sklearn.metrics import roc_auc_score
 
 from cxr_eval.config import load_params
 from cxr_eval.eval import metrics as m
 from cxr_eval.report.acceptance import FAIL, NOT_EVALUATED, PASS, verdicts
 from cxr_eval.report.criteria_lock import check_locked
-from cxr_eval.report.render import REVIEW_SHEETS, _failed_text, f, manual_review_counts
+from cxr_eval.report.render import (
+    REVIEW_SHEETS,
+    _failed_text,
+    _prior_runs_section,
+    _prior_runs_sentence,
+    f,
+    load_prior_runs,
+    manual_review_counts,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -200,3 +210,43 @@ def test_manual_review_sheet_without_its_column_fails_loudly(tmp_path):
     path.write_text("patientId,notes\na,\n", encoding="utf-8")
     with pytest.raises(ValueError, match="category"):
         manual_review_counts(tmp_path)
+
+
+def _saved_run(folder: Path, auroc: float, failed: list[str]) -> None:
+    stat = {"point": auroc, "ci_lower": auroc - 0.02, "ci_upper": auroc + 0.02}
+    overall = {"auroc": stat, "sensitivity": stat, "specificity": stat, "ece_temperature_scaled": stat}
+    criteria = [{"id": f"AC-{i}", "status": "fail" if f"AC-{i}" in failed else "pass"} for i in range(1, 10)]
+    folder.mkdir(parents=True)
+    (folder / "evaluation.json").write_text(json.dumps({"selected_arch": "resnet50", "overall": overall}))
+    (folder / "acceptance.json").write_text(json.dumps({"primary_verdict": "does not meet primary criteria",
+                                                        "criteria": criteria}))
+
+
+def test_report_discloses_earlier_scorings_of_the_test_split(tmp_path):
+    assert _prior_runs_sentence([]) == "The test set was scored once after freezing."
+    _saved_run(tmp_path / "runs" / "v1", 0.897, ["AC-4", "AC-6"])
+    _saved_run(tmp_path / "runs" / "v2", 0.867, ["AC-1"])
+    prior = load_prior_runs(tmp_path, ["runs/v1", "runs/v2"])
+    sentence = _prior_runs_sentence(prior)
+    assert "scored once" not in sentence and "2 earlier run(s) (v1, v2)" in sentence
+    assert "pre-registered run (v1)" in sentence
+    section = "\n".join(_prior_runs_section(prior, None))
+    assert "Pre-registered run (v1)" in section and "AUROC 0.897 (0.877–0.917)" in section
+    assert "| v1 | resnet50 | 0.897 (0.877–0.917) | 0.897 | 0.897 | AC-4, AC-6 |" in section
+    assert "| v2 | resnet50 | 0.867 (0.847–0.887) | 0.867 | 0.867 | AC-1 |" in section
+
+
+def test_missing_prior_run_file_fails_loudly(tmp_path):
+    _saved_run(tmp_path / "runs" / "v1", 0.9, [])
+    (tmp_path / "runs" / "v1" / "acceptance.json").unlink()
+    with pytest.raises(FileNotFoundError, match="acceptance.json"):
+        load_prior_runs(tmp_path, ["runs/v1"])
+
+
+def test_report_stage_depends_on_every_prior_run_file():
+    params = load_params(ROOT / "params.yaml")
+    deps = set(yaml.safe_load((ROOT / "dvc.yaml").read_text(encoding="utf-8"))["stages"]["report"]["deps"])
+    for rel in params["report"]["prior_test_runs"]:
+        for name in ("evaluation", "acceptance"):
+            assert f"{rel}/{name}.json" in deps
+            assert (ROOT / rel / f"{name}.json").exists()

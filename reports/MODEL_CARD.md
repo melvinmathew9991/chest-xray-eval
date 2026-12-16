@@ -25,6 +25,7 @@
 - ECE (temperature-scaled) 0.022 (0.019–0.035)
 - Acceptance verdict: does not meet primary criteria; AC-1 not met (with deviation D-1; under the original single-threshold rule: does not meet primary criteria; AC-4 not met)
 - Weakest subgroup by sensitivity: age_band=60-79 (0.793 (0.723–0.850))
+- Test-split reuse: the same test split was scored for 2 earlier run(s), which informed this model, so the figures above are somewhat optimistic. Pre-registered run (v1-baseline, scored first): AUROC 0.897 (0.879–0.913), sensitivity 0.884, specificity 0.744; does not meet primary criteria; AC-4, AC-6, AC-7 not met.
 
 ## Caveats and ethical considerations
 
