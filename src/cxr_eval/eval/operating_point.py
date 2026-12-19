@@ -46,7 +46,7 @@ def row_thresholds(frame: pd.DataFrame, op: dict, rule: str = ACTIVE) -> np.ndar
     """Threshold for each row of frame. rule='original' always gives the single global threshold."""
     if rule not in (ACTIVE, ORIGINAL):
         raise ValueError(rule)
-    if rule == ORIGINAL or op.get("threshold_mode", GLOBAL) == GLOBAL:
+    if rule == ORIGINAL or op["threshold_mode"] == GLOBAL:
         return np.full(len(frame), float(op["threshold_probability"]))
     by_view = op["threshold_by_view"]
     views = frame["view"].to_numpy()
@@ -57,4 +57,4 @@ def row_thresholds(frame: pd.DataFrame, op: dict, rule: str = ACTIVE) -> np.ndar
 
 
 def uses_deviation(op: dict) -> bool:
-    return op.get("threshold_mode", GLOBAL) == PER_VIEW
+    return op["threshold_mode"] == PER_VIEW

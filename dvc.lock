@@ -55,8 +55,8 @@ stages:
       size: 1441
     - path: src/cxr_eval/data/nih_mapping.py
       hash: md5
-      md5: 02c944bc9a8b9e18691a3dfc26a3c002
-      size: 5000
+      md5: 735511ea0f55dbeb5c8dd4b90b011592
+      size: 5054
     - path: src/cxr_eval/stages/build_nih_map.py
       hash: md5
       md5: d7e4a2de476fc17bbbd6dbf4a23b8ea8
@@ -135,8 +135,8 @@ stages:
       size: 2126
     - path: src/cxr_eval/data/nih_mapping.py
       hash: md5
-      md5: 02c944bc9a8b9e18691a3dfc26a3c002
-      size: 5000
+      md5: 735511ea0f55dbeb5c8dd4b90b011592
+      size: 5054
     - path: src/cxr_eval/data/split.py
       hash: md5
       md5: d9769b750abe8f8441dda2bdd26fec99
@@ -274,8 +274,8 @@ stages:
       size: 1441
     - path: src/cxr_eval/data/annotation.py
       hash: md5
-      md5: 61dc44c95642860ed710e00376a4b595
-      size: 4142
+      md5: 3f2037fc79bfacb95196146bac35f8c6
+      size: 4286
     - path: src/cxr_eval/stages/annotation_quality.py
       hash: md5
       md5: 103dd1e632f8ccb3e56e2aa80c64f99f
@@ -527,8 +527,8 @@ stages:
       size: 3730
     - path: src/cxr_eval/eval/operating_point.py
       hash: md5
-      md5: 5b4634e78e26141999f9964736e10d04
-      size: 2643
+      md5: 4b2786bfe0cd36c082449a2ad1877f36
+      size: 2619
     - path: src/cxr_eval/model/dataset.py
       hash: md5
       md5: 93842fc78d91e6d4578938db4fe998e6
@@ -547,8 +547,8 @@ stages:
       size: 482
     - path: src/cxr_eval/stages/select_and_freeze.py
       hash: md5
-      md5: 62ccea52f3fa3ec1104572f7bb890fab
-      size: 3634
+      md5: 2e8f0ec84ede36cc405232e29f2edd2b
+      size: 3999
     - path: src/cxr_eval/stages/train_model.py
       hash: md5
       md5: 4404115aad14514b3e108e6955536b78
@@ -667,8 +667,8 @@ stages:
       size: 2126
     - path: src/cxr_eval/eval
       hash: md5
-      md5: fc98ca68eb7d1eecb358646cbc9490d0.dir
-      size: 18980
+      md5: 5a269e1d2797e0362f27b2363647a397.dir
+      size: 19228
       nfiles: 5
     - path: src/cxr_eval/model/dataset.py
       hash: md5
@@ -688,8 +688,8 @@ stages:
       size: 482
     - path: src/cxr_eval/stages/evaluate.py
       hash: md5
-      md5: efc4f06417f43b5bfb09fe7cfef4f752
-      size: 9053
+      md5: 140a62ba61066449e3ef6615da9049a9
+      size: 9039
     - path: src/cxr_eval/stages/predict_test.py
       hash: md5
       md5: 83f552dca26ef474b5ef768a68165fab
@@ -808,20 +808,20 @@ stages:
       size: 2126
     - path: src/cxr_eval/eval/bench.py
       hash: md5
-      md5: 493dd6607339945a85e624765bfef215
-      size: 9273
+      md5: 78d82557b60bfcf0cf5ace66f333b8fd
+      size: 9443
     - path: src/cxr_eval/eval/gradcam.py
       hash: md5
-      md5: b27476a2bce93327db898352b007dd9a
-      size: 3334
+      md5: b24eb9a02ef437c36fd7b21879bd7b9d
+      size: 3436
     - path: src/cxr_eval/eval/metrics.py
       hash: md5
       md5: 763f96b858b4b0b792cde31c28e00196
       size: 3730
     - path: src/cxr_eval/eval/operating_point.py
       hash: md5
-      md5: 5b4634e78e26141999f9964736e10d04
-      size: 2643
+      md5: 4b2786bfe0cd36c082449a2ad1877f36
+      size: 2619
     - path: src/cxr_eval/model/dataset.py
       hash: md5
       md5: 93842fc78d91e6d4578938db4fe998e6
@@ -840,8 +840,8 @@ stages:
       size: 482
     - path: src/cxr_eval/stages/evaluate.py
       hash: md5
-      md5: efc4f06417f43b5bfb09fe7cfef4f752
-      size: 9053
+      md5: 140a62ba61066449e3ef6615da9049a9
+      size: 9039
     - path: src/cxr_eval/stages/gradcam_check.py
       hash: md5
       md5: 7f246e8c274ffefc05d4a86dbeb20adc
@@ -909,20 +909,20 @@ stages:
       size: 2126
     - path: src/cxr_eval/eval/bench.py
       hash: md5
-      md5: 493dd6607339945a85e624765bfef215
-      size: 9273
+      md5: 78d82557b60bfcf0cf5ace66f333b8fd
+      size: 9443
     - path: src/cxr_eval/eval/gradcam.py
       hash: md5
-      md5: b27476a2bce93327db898352b007dd9a
-      size: 3334
+      md5: b24eb9a02ef437c36fd7b21879bd7b9d
+      size: 3436
     - path: src/cxr_eval/eval/metrics.py
       hash: md5
       md5: 763f96b858b4b0b792cde31c28e00196
       size: 3730
     - path: src/cxr_eval/eval/operating_point.py
       hash: md5
-      md5: 5b4634e78e26141999f9964736e10d04
-      size: 2643
+      md5: 4b2786bfe0cd36c082449a2ad1877f36
+      size: 2619
     - path: src/cxr_eval/model/dataset.py
       hash: md5
       md5: 93842fc78d91e6d4578938db4fe998e6
@@ -941,8 +941,8 @@ stages:
       size: 482
     - path: src/cxr_eval/stages/evaluate.py
       hash: md5
-      md5: efc4f06417f43b5bfb09fe7cfef4f752
-      size: 9053
+      md5: 140a62ba61066449e3ef6615da9049a9
+      size: 9039
     - path: src/cxr_eval/stages/failure_modes.py
       hash: md5
       md5: 0c7c7d6a991c0353dd7b7cbdee491ba3
@@ -1040,8 +1040,8 @@ stages:
       size: 1441
     - path: src/cxr_eval/report
       hash: md5
-      md5: f65350408cb47780fe124ce02a5f89ce.dir
-      size: 41190
+      md5: 02d7824023303de4f9c03fea658c865a.dir
+      size: 41173
       nfiles: 4
     - path: src/cxr_eval/stages/common.py
       hash: md5

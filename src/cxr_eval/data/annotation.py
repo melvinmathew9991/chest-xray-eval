@@ -39,13 +39,13 @@ def _confusion(y_ref: np.ndarray, y_other: np.ndarray, w: np.ndarray) -> tuple[f
     return tp, fn, fp, tn
 
 
-def disagreement_rate(y_ref, y_other, w) -> float:
+def disagreement_rate(y_ref: np.ndarray, y_other: np.ndarray, w: np.ndarray) -> float:
     tp, fn, fp, tn = _confusion(y_ref, y_other, w)
     n = tp + fn + fp + tn
     return (fn + fp) / n if n else float("nan")
 
 
-def cohen_kappa(y_ref, y_other, w) -> float:
+def cohen_kappa(y_ref: np.ndarray, y_other: np.ndarray, w: np.ndarray) -> float:
     tp, fn, fp, tn = _confusion(y_ref, y_other, w)
     n = tp + fn + fp + tn
     if not n:
@@ -55,13 +55,13 @@ def cohen_kappa(y_ref, y_other, w) -> float:
     return (po - pe) / (1 - pe) if pe < 1 else float("nan")
 
 
-def nih_sensitivity(y_ref, y_other, w) -> float:
+def nih_sensitivity(y_ref: np.ndarray, y_other: np.ndarray, w: np.ndarray) -> float:
     """Share of RSNA positives that NIH also calls positive."""
     tp, fn, _, _ = _confusion(y_ref, y_other, w)
     return tp / (tp + fn) if tp + fn else float("nan")
 
 
-def nih_specificity(y_ref, y_other, w) -> float:
+def nih_specificity(y_ref: np.ndarray, y_other: np.ndarray, w: np.ndarray) -> float:
     """Share of RSNA negatives that NIH also calls negative."""
     _, _, fp, tn = _confusion(y_ref, y_other, w)
     return tn / (tn + fp) if tn + fp else float("nan")

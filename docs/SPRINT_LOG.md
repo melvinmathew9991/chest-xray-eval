@@ -311,3 +311,25 @@
 - `dvc.yaml`: the report stage declares `cohorts.min_age`, `cohorts.max_age` and `cohorts.views` (caught by the sprint-17 test).
 - `dvc repro report`: only evaluate, gradcam_check, failure_modes and report ran. Nothing was retrained and the test predictions were not remade. `acceptance.json`, `gradcam.json` and the failure-mode outputs are byte-identical; `evaluation.json` gained only new fields (108 lines added, none changed); no figure changed.
 - Checks: `ruff` clean, 76 tests pass, `verify_report.py` passes, `dvc status` up to date.
+
+## Sprint 19: Project hygiene and v1.0.1 (2026-12-19)
+
+**Why**
+- The project audit left small items that do not affect results: outdated comments, a silent default, two unused items, setup steps that did not match the project. `v1.0.0` also still carries the model card error fixed in sprint 18, so a patch release is due.
+
+**Done**
+- **Version:** 1.0.1, written only in `src/cxr_eval/__init__.py`; `pyproject.toml` reads it from there. Python 3.11 or later is now required (the version used for every run and in CI); `ruff` targets 3.11.
+- **No silent default:** a missing `eval.threshold_mode`, or an operating point without `threshold_mode`, now raises an error instead of meaning "global".
+- **Temperature bounds:** the limits for `temperature_at_search_bound` are named constants, and a new test fails if they stop matching the search range in `metrics.fit_temperature`.
+- **Type hints** on the public functions of `annotation.py`, `bench.py` and `gradcam.py`.
+- **Comments in `params.yaml`:** the criteria-lock test file name, the model-selection rule, and a pointer to the fixed augmentation ranges in `model/dataset.py`.
+- **Removed:** `configs/azureml/` (never run) and `scripts/inspect_mapping.py` (`build_nih_map` already validates the mapping and writes `nih_mapping_check.json`).
+- **CI:** runs once per pull request and once per push to `main`, instead of twice per pull-request commit; a newer push to a pull request cancels the older run.
+- **Docs:** real clone URL and virtual-environment steps in the README; new `reports/runs/README.md`; stale `.gitignore` line removed.
+
+**Left as is, on purpose**
+- `eval/metrics.py` and `model/` are unchanged (some type hints missing, augmentation ranges in code): they are inputs of the training stage, and editing them would make `dvc.lock` describe code the models were not trained with.
+
+**Checks**
+- The eight stages whose code changed were rerun on the real data in a separate copy. Every output was byte-identical to the existing one, so `dvc commit` recorded the new code hashes. Nothing was retrained and the test predictions were not remade.
+- `ruff` clean, 78 tests pass, `verify_report.py` passes, `dvc status` up to date.

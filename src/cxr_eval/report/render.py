@@ -138,7 +138,7 @@ def ci(d: dict | None, digits: int = 3) -> str:
 
 def _threshold_text(op: dict) -> str:
     """The frozen decision rule, in words."""
-    by_view = op.get("threshold_by_view") if op.get("threshold_mode") == "per_view" else None
+    by_view = op.get("threshold_by_view") if op["threshold_mode"] == "per_view" else None
     if not by_view:
         return f"probability ≥ {f(op['threshold_probability'], 4)}"
     return ("per-view thresholds (deviation D-1): " + ", ".join(f"{v} ≥ {f(t, 4)}" for v, t in by_view.items())
@@ -147,7 +147,7 @@ def _threshold_text(op: dict) -> str:
 
 def _view_threshold_ratio(op: dict | None) -> tuple[str, float] | None:
     """For the per-view rule: ('AP ≥ 0.4036 vs PA ≥ 0.0504', ratio of the highest to the lowest threshold)."""
-    by_view = (op or {}).get("threshold_by_view") if (op or {}).get("threshold_mode") == "per_view" else None
+    by_view = op.get("threshold_by_view") if op and op["threshold_mode"] == "per_view" else None
     if not by_view or len(by_view) < 2 or min(by_view.values()) <= 0:
         return None
     hi, lo = max(by_view, key=by_view.get), min(by_view, key=by_view.get)

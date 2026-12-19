@@ -26,7 +26,7 @@ def _bounds(prefix: str, stat, groups, n_boot: int, seed: int) -> dict:
     return {f"{prefix}_ci_lower": r["ci_lower"], f"{prefix}_ci_upper": r["ci_upper"]}
 
 
-def ppv(y, pred, w=None) -> float:
+def ppv(y: np.ndarray, pred: np.ndarray, w: np.ndarray | None = None) -> float:
     """Positive predictive value at the study's own prevalence."""
     w = np.ones(len(y)) if w is None else w
     flagged = np.asarray(pred) == 1
@@ -34,7 +34,7 @@ def ppv(y, pred, w=None) -> float:
     return float(w[flagged & (np.asarray(y) == 1)].sum() / denom) if denom else float("nan")
 
 
-def npv(y, pred, w=None) -> float:
+def npv(y: np.ndarray, pred: np.ndarray, w: np.ndarray | None = None) -> float:
     """Negative predictive value at the study's own prevalence."""
     w = np.ones(len(y)) if w is None else w
     cleared = np.asarray(pred) == 0
@@ -42,8 +42,8 @@ def npv(y, pred, w=None) -> float:
     return float(w[cleared & (np.asarray(y) == 0)].sum() / denom) if denom else float("nan")
 
 
-def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold, n_boot: int, seed: int,
-             ece_bins: int) -> dict:
+def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold: float | np.ndarray, n_boot: int,
+             seed: int, ece_bins: int) -> dict:
     y = frame["label"].to_numpy()
     logit = frame[logit_col].to_numpy()
     prob = m.sigmoid(logit / temperature)
@@ -65,8 +65,8 @@ def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold,
     }
 
 
-def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold, cohort_cfg: dict,
-              overall: dict, max_gap: float, n_boot: int, seed: int) -> list[dict]:
+def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold: float | np.ndarray,
+              cohort_cfg: dict, overall: dict, max_gap: float, n_boot: int, seed: int) -> list[dict]:
     """Per-subgroup metrics and gaps to the overall value. The gap CIs are paired: each resample of patients
     recomputes both the subgroup and the overall value, so they show how well the data pin down the gap.
     The verdicts (ac4_pass, ac5_pass) use the point gaps, as the locked criteria define them."""
@@ -102,7 +102,7 @@ def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold
     return rows
 
 
-def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, threshold,
+def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, threshold: float | np.ndarray,
                sens_drop_max: float, auroc_drop_max: float, n_boot: int, seed: int) -> list[dict]:
     """Metrics under each test-time perturbation and the drop from clean. Drop CIs are paired (clean and perturbed
     recomputed on the same resample of patients); the pass flags use the point drops, as the locked criteria define."""
@@ -132,7 +132,7 @@ def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, t
 
 
 def false_positive_by_negative_class(frame: pd.DataFrame, logit_col: str, temperature: float,
-                                     threshold) -> list[dict]:
+                                     threshold: float | np.ndarray) -> list[dict]:
     is_neg = (frame["label"] == 0).to_numpy()
     neg = frame[is_neg]
     pred = m.sigmoid(neg[logit_col].to_numpy() / temperature) >= _rows(threshold, len(frame))[is_neg]
