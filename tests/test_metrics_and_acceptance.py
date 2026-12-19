@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 import yaml
 from sklearn.metrics import roc_auc_score
@@ -13,6 +14,7 @@ from sklearn.metrics import roc_auc_score
 from cxr_eval.config import load_params
 from cxr_eval.eval import bench
 from cxr_eval.eval import metrics as m
+from cxr_eval.eval.operating_point import row_thresholds
 from cxr_eval.report.acceptance import FAIL, NOT_EVALUATED, PASS, verdicts
 from cxr_eval.report.criteria_lock import check_locked
 from cxr_eval.report.render import (
@@ -27,6 +29,7 @@ from cxr_eval.report.render import (
     manual_review_counts,
     predictive_values,
 )
+from cxr_eval.stages.select_and_freeze import temperature_at_bound
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -55,6 +58,21 @@ def test_temperature_recovers_known_value():
     y = (rng.random(20000) < m.sigmoid(true_logit)).astype(int)
     t = m.fit_temperature(true_logit * 3.0, y)  # over-confident by a factor of 3
     assert t == pytest.approx(3.0, rel=0.1)
+    assert not temperature_at_bound(t)
+
+
+def test_temperature_at_a_search_bound_is_flagged():
+    # Guards the limits in select_and_freeze against a change of the search range in metrics.fit_temperature.
+    y = np.array([0, 1] * 50)
+    logit = np.where(y == 1, 1.0, -1.0)
+    assert temperature_at_bound(m.fit_temperature(logit, y))   # perfectly separated: T runs to the lower bound
+    assert temperature_at_bound(m.fit_temperature(-logit, y))  # always wrong: T runs to the upper bound
+
+
+def test_operating_point_without_a_threshold_mode_fails_loudly():
+    frame = pd.DataFrame({"view": ["PA"]})
+    with pytest.raises(KeyError, match="threshold_mode"):
+        row_thresholds(frame, {"threshold_probability": 0.2})
 
 
 def test_ece_and_brier():
@@ -257,8 +275,6 @@ def test_report_stage_depends_on_every_prior_run_file():
 
 
 def _bench_frame(n: int = 600, seed: int = 0):
-    import pandas as pd
-
     rng = np.random.default_rng(seed)
     y = rng.integers(0, 2, n)
     return pd.DataFrame({

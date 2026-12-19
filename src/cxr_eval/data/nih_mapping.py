@@ -33,7 +33,7 @@ def _records(obj: object) -> list[dict]:
                 return value
         if all(isinstance(v, dict) for v in obj.values()):
             return [{"__key__": k, **v} for k, v in obj.items()]
-    raise MappingError("unrecognised JSON structure; inspect the file with scripts/inspect_mapping.py")
+    raise MappingError("unrecognised JSON structure; expected a list of records, or an object holding one")
 
 
 def _match_rate(values: pd.Series, pattern: re.Pattern) -> float:
@@ -48,7 +48,8 @@ def detect_columns(frame: pd.DataFrame) -> tuple[str, str]:
     if len(rsna_cols) != 1 or len(nih_cols) != 1:
         raise MappingError(
             f"expected exactly one RSNA-ID field and one NIH-image field, found "
-            f"RSNA={rsna_cols} NIH={nih_cols}; inspect the file with scripts/inspect_mapping.py"
+            f"RSNA={rsna_cols} NIH={nih_cols}; compare its fields with "
+            "RSNA_ID_RE and NIH_IMAGE_RE in cxr_eval/data/nih_mapping.py"
         )
     return rsna_cols[0], nih_cols[0]
 

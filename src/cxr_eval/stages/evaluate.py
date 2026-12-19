@@ -124,7 +124,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
 
     splits = pd.read_parquet(resolve(params, "splits", root))
     result = {
-        "selected_arch": arch, "temperature": temp, "threshold_mode": op.get("threshold_mode", "global"),
+        "selected_arch": arch, "temperature": temp, "threshold_mode": op["threshold_mode"],
         "threshold_probability": op["threshold_probability"], "threshold_by_view": op.get("threshold_by_view"),
         "cohort": "test split, intended-use (age 18-100, PA/AP)",
         "overall": overall,

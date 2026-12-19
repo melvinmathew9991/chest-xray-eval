@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
+
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -45,11 +47,11 @@ def peak_in_original(cam: np.ndarray, rows: int, cols: int) -> tuple[float, floa
     return (j + 0.5) * cols / cam.shape[1], (i + 0.5) * rows / cam.shape[0]
 
 
-def point_in_boxes(x: float, y: float, boxes) -> bool:
+def point_in_boxes(x: float, y: float, boxes: Iterable[Sequence[float]]) -> bool:
     return any(bx <= x <= bx + bw and by <= y <= by + bh for bx, by, bw, bh in boxes)
 
 
-def box_area_fraction(boxes, rows: int, cols: int) -> float:
+def box_area_fraction(boxes: Iterable[Sequence[float]], rows: int, cols: int) -> float:
     """Share of the image covered by the union of boxes: the hit rate of a uniformly random point."""
     mask = np.zeros((rows, cols), dtype=bool)
     for bx, by, bw, bh in boxes:

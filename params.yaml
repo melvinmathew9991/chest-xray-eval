@@ -53,7 +53,7 @@ preprocess:
   workers: 4
 
 train:
-  archs: [densenet121, resnet50]   # densenet121 = primary, resnet50 = comparison
+  archs: [densenet121, resnet50]   # both are trained; select_and_freeze picks one by validation AUROC
   pretrained: true                  # ImageNet weights (downloaded once by torchvision)
   image_size: 224
   epochs: 15
@@ -64,6 +64,8 @@ train:
   view_balanced_sampling: false     # v2 tried it: barely narrowed the PA gap and lowered within-view AUROC
   noise_aug_max_sigma: 0.05         # Gaussian noise, sigma ~ U(0, max), on noise_aug_prob of training images (AC-7)
   noise_aug_prob: 0.5
+  # Fixed augmentation ranges live in src/cxr_eval/model/dataset.py (augment): crop area 0.85-1.0, aspect 0.9-1.1,
+  # rotation +/-7 degrees, shift +/-3%, brightness and contrast 0.9-1.1, no flip.
   weight_decay: 1.0e-4
   early_stopping_patience: 3        # epochs without validation-AUROC improvement
   num_workers: 4
@@ -87,7 +89,7 @@ eval:
   batch_size: 64
   gradcam_review_sample: 50
   # LOCKED acceptance thresholds, copied from docs/ACCEPTANCE_CRITERIA.md v1.0.
-  # tests/test_criteria_lock.py fails if these drift from the locked document.
+  # tests/test_metrics_and_acceptance.py and scripts/verify_report.py fail if these drift from the locked document.
   criteria:
     sensitivity_min: 0.85
     sensitivity_ci_lower_min: 0.80

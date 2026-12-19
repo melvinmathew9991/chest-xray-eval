@@ -17,6 +17,14 @@ from cxr_eval.eval.operating_point import freeze_thresholds, row_thresholds
 from cxr_eval.stages.common import write_json
 from cxr_eval.stages.train_model import paths_for
 
+# Just inside the search range of metrics.fit_temperature (0.05 to 20): a fitted value beyond these sits on a bound,
+# so the fit did not find a real minimum. A test checks that they still match that range.
+TEMPERATURE_LOW, TEMPERATURE_HIGH = 0.051, 19.9
+
+
+def temperature_at_bound(temperature: float) -> bool:
+    return bool(temperature < TEMPERATURE_LOW or temperature > TEMPERATURE_HIGH)
+
 
 def run(params: dict, root: str | Path = ".") -> dict:
     cols = ["patientId", "split", "label", "in_intended_use", "view"]
@@ -37,7 +45,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
     temperature = m.fit_temperature(logits, y)
     prob = m.sigmoid(logits / temperature)
     frozen = freeze_thresholds(y, prob, frame["view"].to_numpy(), params["eval"]["target_specificity"],
-                               params["eval"].get("threshold_mode", "global"), params["cohorts"]["views"])
+                               params["eval"]["threshold_mode"], params["cohorts"]["views"])
     pred = (prob >= row_thresholds(frame, frozen)).astype(int)
     pred_global = (prob >= frozen["threshold_probability"]).astype(int)
 
@@ -47,7 +55,7 @@ def run(params: dict, root: str | Path = ".") -> dict:
         "selected_arch": selected,
         "secondary_archs": ranked[1:],
         "temperature": round(temperature, 6),
-        "temperature_at_search_bound": bool(temperature < 0.051 or temperature > 19.9),
+        "temperature_at_search_bound": temperature_at_bound(temperature),
         "target_specificity": params["eval"]["target_specificity"],
         **frozen,
         "val_n": len(frame),

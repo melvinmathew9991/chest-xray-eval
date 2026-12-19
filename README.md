@@ -39,9 +39,9 @@ This is the final result for this project: the unmet criteria are reported as no
 Target machine: Windows 11 or Linux, Python 3.11, NVIDIA GPU with 8 GB (developed for an RTX 4060 Laptop GPU). About 15 GB free disk.
 
 ```powershell
-git clone <your-repo-url> chest-xray-eval
+git clone https://github.com/melvinmathew9991/chest-xray-eval.git chest-xray-eval
 cd chest-xray-eval
-python -m venv .venv
+python -m venv .venv                   # in a synced folder (OneDrive...), create it outside the repo: see section 2
 .venv\Scripts\activate                 # Linux/macOS: source .venv/bin/activate
 
 # 1) PyTorch with CUDA first, at the pinned version (other CUDA builds: https://pytorch.org)
@@ -51,7 +51,7 @@ pip install -r requirements.txt
 pip install -e .
 
 python -c "import torch; print(torch.cuda.is_available())"   # must print True for GPU training
-pytest                                                      # 76 tests on synthetic data, ~2 min on a laptop CPU
+pytest                                                      # 78 tests on synthetic data, ~2 min on a laptop CPU
 python scripts/smoke_test.py                                # whole pipeline on synthetic data + report check
 ```
 
@@ -63,7 +63,6 @@ python scripts/smoke_test.py                                # whole pipeline on 
 
 ```powershell
 python scripts/download_data.py
-python scripts/inspect_mapping.py data/raw/nih/pneumonia-challenge-dataset-mappings_2018.json
 ```
 
 | Source | Used for |
@@ -78,7 +77,8 @@ python scripts/inspect_mapping.py data/raw/nih/pneumonia-challenge-dataset-mappi
 New-Item -ItemType Junction -Path data -Target C:\cxr-data    # before downloading; data/ is git-ignored
 dvc cache dir --local C:\cxr-data\.dvc-cache                  # machine-only setting, not committed
 dvc config --local core.no_scm true                           # required with the junction, see below
-python -m venv C:\venvs\cxr-eval                              # instead of .venv inside the repo
+python -m venv C:\venvs\cxr-eval                              # instead of .venv in section 1
+C:\venvs\cxr-eval\Scripts\activate                           # then install as in section 1
 ```
 
 With `data\` as a junction, `dvc repro` otherwise stops at the first stage with "... is outside of git repository": DVC resolves the junction before writing `.gitignore` entries next to its outputs. `core.no_scm` stops DVC from touching git on this machine only. The root `.gitignore` already excludes every DVC output; the one difference is that `dvc.lock` must be staged by hand (`git add dvc.lock`) when committing.
@@ -122,7 +122,7 @@ Two review sheets are written to `reports/private/` (git-ignored, because they p
 
 ### Experiment tracking
 
-Training runs are logged with **MLflow locally** (`mlflow.db` in the project folder; open with `mlflow ui --backend-store-uri sqlite:///mlflow.db`). Azure ML was not used. A ready-to-use but unused Azure ML job definition is in `configs/azureml/`.
+Training runs are logged with **MLflow locally** (`mlflow.db` in the project folder; open with `mlflow ui --backend-store-uri sqlite:///mlflow.db`).
 
 ## 4. Reproduce and check every number
 
@@ -148,9 +148,8 @@ src/cxr_eval/
   report/     acceptance verdicts, criteria lock, report + model card rendering
   stages/     one module per DVC stage
   pipeline.py, smoke.py, viz.py, config.py
-scripts/      download_data, inspect_mapping, smoke_test, verify_report
+scripts/      download_data, smoke_test, verify_report
 notebooks/    01_explore_results.ipynb (reads the outputs only; needs `pip install jupyter`)
-tests/        76 tests + synthetic DICOM fixture
+tests/        78 tests + synthetic DICOM fixture
 docs/         acceptance criteria, data risks, annotation method, sprint log
-configs/      Azure ML job (unused)
 ```
