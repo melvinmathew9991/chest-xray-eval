@@ -323,8 +323,10 @@ stages:
       # report.prior_test_runs: saved results of earlier scorings of the same test split
       - reports/runs/v1-baseline/evaluation.json
       - reports/runs/v1-baseline/acceptance.json
+      - reports/runs/v1-baseline/overall_full_precision.json
       - reports/runs/v2/evaluation.json
       - reports/runs/v2/acceptance.json
+      - reports/runs/v2/overall_full_precision.json
     params:
       - run_label
       - seed

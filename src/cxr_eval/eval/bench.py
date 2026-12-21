@@ -17,12 +17,16 @@ def _rows(threshold, n: int) -> np.ndarray:
 
 
 def _ci(stat, groups, n_boot, seed) -> dict:
-    return cluster_bootstrap(stat, groups, n_boot=n_boot, seed=seed).as_dict()
+    """Point estimate and percentile CI at full precision. Values are rounded once, when a document prints them:
+    rounding here too would round twice (0.71946 stored as 0.7195 prints as 0.720)."""
+    r = cluster_bootstrap(stat, groups, n_boot=n_boot, seed=seed)
+    return {"point": float(r.point), "ci_lower": float(r.lower), "ci_upper": float(r.upper), "n_boot": r.n_boot,
+            "n_valid": r.n_valid}
 
 
 def _bounds(prefix: str, stat, groups, n_boot: int, seed: int) -> dict:
     """{prefix}_ci_lower / {prefix}_ci_upper of a paired patient-bootstrap CI, as flat keys (CSV-friendly)."""
-    r = cluster_bootstrap(stat, groups, n_boot=n_boot, seed=seed).as_dict()
+    r = _ci(stat, groups, n_boot, seed)
     return {f"{prefix}_ci_lower": r["ci_lower"], f"{prefix}_ci_upper": r["ci_upper"]}
 
 
@@ -57,9 +61,9 @@ def headline(frame: pd.DataFrame, logit_col: str, temperature: float, threshold:
         "ppv": _ci(lambda w: ppv(y, pred, w), g, n_boot, seed),
         "npv": _ci(lambda w: npv(y, pred, w), g, n_boot, seed),
         "ece_temperature_scaled": _ci(lambda w: m.expected_calibration_error(y, prob, ece_bins, w), g, n_boot, seed),
-        "ece_raw": round(m.expected_calibration_error(y, m.sigmoid(logit), ece_bins), 4),
-        "brier_temperature_scaled": round(m.brier(y, prob), 4),
-        "brier_raw": round(m.brier(y, m.sigmoid(logit)), 4),
+        "ece_raw": float(m.expected_calibration_error(y, m.sigmoid(logit), ece_bins)),
+        "brier_temperature_scaled": float(m.brier(y, prob)),
+        "brier_raw": float(m.brier(y, m.sigmoid(logit))),
         "confusion": {"tp": int(((pred == 1) & (y == 1)).sum()), "fn": int(((pred == 0) & (y == 1)).sum()),
                       "fp": int(((pred == 1) & (y == 0)).sum()), "tn": int(((pred == 0) & (y == 0)).sum())},
     }
@@ -89,8 +93,8 @@ def subgroups(frame: pd.DataFrame, logit_col: str, temperature: float, threshold
             row["sensitivity"] = _ci(lambda w, y=y, pred=pred: m.sensitivity(y, pred, w), g, n_boot, seed)
             row["specificity"] = _ci(lambda w, y=y, pred=pred: m.specificity(y, pred, w), g, n_boot, seed)
             row["auroc"] = _ci(lambda w, y=y, prob=prob: m.auroc(y, prob, w), g, n_boot, seed)
-            row["sensitivity_gap"] = round(row["sensitivity"]["point"] - overall["sensitivity"]["point"], 4)
-            row["auroc_gap"] = round(row["auroc"]["point"] - overall["auroc"]["point"], 4)
+            row["sensitivity_gap"] = float(row["sensitivity"]["point"] - overall["sensitivity"]["point"])
+            row["auroc_gap"] = float(row["auroc"]["point"] - overall["auroc"]["point"])
             k = mask.to_numpy()
             row.update(_bounds("sensitivity_gap", lambda w, k=k: m.sensitivity(y_all[k], pred_all[k], w[k])
                                - m.sensitivity(y_all, pred_all, w), g_all, n_boot, seed))
@@ -117,9 +121,9 @@ def robustness(frame: pd.DataFrame, conditions: list[str], temperature: float, t
         prob = m.sigmoid(frame[f"logit_{cond}"].to_numpy() / temperature)
         pred = (prob >= threshold).astype(int)
         sens, spec, auc = m.sensitivity(y, pred), m.specificity(y, pred), m.auroc(y, prob)
-        row = {"condition": cond, "sensitivity": round(sens, 4), "specificity": round(spec, 4),
-               "auroc": round(auc, 4), "sensitivity_drop": round(clean_sens - sens, 4),
-               "auroc_drop": round(clean_auroc - auc, 4)}
+        row = {"condition": cond, "sensitivity": float(sens), "specificity": float(spec),
+               "auroc": float(auc), "sensitivity_drop": float(clean_sens - sens),
+               "auroc_drop": float(clean_auroc - auc)}
         if cond != "clean":
             clean_pred = (clean_prob >= threshold).astype(int)
             row.update(_bounds("sensitivity_drop", lambda w, pred=pred, cp=clean_pred: m.sensitivity(y, cp, w)
@@ -139,7 +143,7 @@ def false_positive_by_negative_class(frame: pd.DataFrame, logit_col: str, temper
     out = []
     for cls in sorted(neg["rsna_class"].unique()):
         mask = (neg["rsna_class"] == cls).to_numpy()
-        out.append({"rsna_class": cls, "n": int(mask.sum()), "false_positive_rate": round(float(pred[mask].mean()), 4)})
+        out.append({"rsna_class": cls, "n": int(mask.sum()), "false_positive_rate": float(pred[mask].mean())})
     return out
 
 
@@ -157,8 +161,8 @@ def metadata_baseline_auroc(splits: pd.DataFrame, views: list[str], eval_split: 
     model = LogisticRegression(max_iter=1000).fit(enc.fit_transform(train[["view", "sex", "age_band"]]),
                                                   train["label"])
     scores = model.predict_proba(enc.transform(ev[["view", "sex", "age_band"]]))[:, 1]
-    return {"auroc_view_only": round(m.auroc(ev["label"], (ev["view"] == "AP").astype(float)), 4),
-            "auroc_view_sex_ageband": round(m.auroc(ev["label"], scores), 4), "n": len(ev)}
+    return {"auroc_view_only": float(m.auroc(ev["label"], (ev["view"] == "AP").astype(float))),
+            "auroc_view_sex_ageband": float(m.auroc(ev["label"], scores)), "n": len(ev)}
 
 
 def roc_points(y: np.ndarray, prob: np.ndarray) -> pd.DataFrame:

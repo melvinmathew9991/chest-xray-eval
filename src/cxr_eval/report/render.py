@@ -51,6 +51,10 @@ def load_context(params: dict, root: Path) -> dict:
     return ctx
 
 
+# Full-precision recomputation of an earlier run's headline metrics, beside its snapshot (see load_prior_runs).
+FULL_PRECISION_FILE = "overall_full_precision.json"
+
+
 def load_prior_runs(root: Path, folders: list[str]) -> list[dict]:
     """Saved results of earlier runs that scored the same test split, oldest first. A missing file is an error:
     the report must never claim a single test scoring because a snapshot went missing."""
@@ -60,9 +64,26 @@ def load_prior_runs(root: Path, folders: list[str]) -> list[dict]:
         missing = [str(p) for p in files.values() if not p.exists()]
         if missing:
             raise FileNotFoundError(f"prior test run {rel}: missing {', '.join(missing)}")
-        runs.append({"name": Path(rel).name, "path": rel,
-                     **{k: json.loads(p.read_text(encoding="utf-8")) for k, p in files.items()}})
+        run = {"name": Path(rel).name, "path": rel,
+               **{k: json.loads(p.read_text(encoding="utf-8")) for k, p in files.items()}}
+        full_path = root / rel / FULL_PRECISION_FILE
+        if full_path.exists():  # written by scripts/recompute_prior_runs.py; the snapshot itself is unchanged
+            full = json.loads(full_path.read_text(encoding="utf-8"))["overall"]
+            check_full_precision(run["evaluation"]["overall"], full, rel)
+            run["evaluation"] = {**run["evaluation"], "overall": {**run["evaluation"]["overall"], **full}}
+        runs.append(run)
     return runs
+
+
+def check_full_precision(stored: dict, full: dict, rel: str) -> None:
+    """Every full-precision value must round to the snapshot's stored 4-decimal value; anything else is an error."""
+    for metric, d in full.items():
+        if metric not in stored:
+            raise ValueError(f"{rel}: {FULL_PRECISION_FILE} has {metric}, which the snapshot does not")
+        for key in ("point", "ci_lower", "ci_upper"):
+            if round(d[key], 4) != stored[metric][key]:
+                raise ValueError(f"{rel}: {metric}.{key} {d[key]} does not round to the stored "
+                                 f"{stored[metric][key]}")
 
 
 def _prior_runs_section(prior: list[dict], ev: dict | None) -> list[str]:
@@ -165,6 +186,12 @@ def _view_tag_caveat(op: dict | None) -> str | None:
             "and an image without a valid label cannot be scored.")
 
 
+def prevalence(counts: dict) -> float | None:
+    """Prevalence from the split counts, not the stored 4-decimal value, so it is rounded only once when printed
+    (3,907 / 17,722 = 0.22046 is stored as 0.2205, which would print as 0.221)."""
+    return counts["positives"] / counts["images"] if counts.get("images") else counts.get("prevalence")
+
+
 def predictive_values(sens: float, spec: float, prevalence: float) -> tuple[float, float]:
     """(PPV, NPV) at a given prevalence, by Bayes' rule from sensitivity and specificity."""
     tp, fp = sens * prevalence, (1 - spec) * (1 - prevalence)
@@ -258,7 +285,7 @@ def render_report(ctx: dict) -> str:
         for s in ("train", "val", "test"):
             a, i = split["all_images"].get(s, {}), split["intended_use_cohort"].get(s, {})
             L.append(f"| {s} | {a.get('images', '—'):,} | {i.get('images', '—'):,} | {i.get('positives', '—'):,} "
-                     f"| {f(i.get('prevalence'))} |")
+                     f"| {f(prevalence(i))} |")
         L.append("")
     else:
         L += ["Data stages not run.", ""]

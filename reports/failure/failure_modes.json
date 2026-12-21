@@ -6,51 +6,51 @@
   "tags": [
     {
       "description": "radiologist boxes cover less than the 25th percentile of box area among test positives",
-      "enrichment_fn_over_tp": 2.479,
+      "enrichment_fn_over_tp": 2.478991596638655,
       "fn_count": 75,
-      "fn_share": 0.4902,
+      "fn_share": 0.49019607843137253,
       "tag": "small_opacity",
-      "tp_share": 0.1977
+      "tp_share": 0.1977401129943503
     },
     {
       "description": "only one radiologist box",
-      "enrichment_fn_over_tp": 1.519,
+      "enrichment_fn_over_tp": 1.5194615159496634,
       "fn_count": 88,
-      "fn_share": 0.5752,
+      "fn_share": 0.5751633986928104,
       "tag": "single_box",
-      "tp_share": 0.3785
+      "tp_share": 0.3785310734463277
     },
     {
       "description": "NIH text-mined label is not pneumonia-like (label disagreement, Sprint 4)",
-      "enrichment_fn_over_tp": 1.78,
+      "enrichment_fn_over_tp": 1.7797888386123681,
       "fn_count": 65,
-      "fn_share": 0.4248,
+      "fn_share": 0.42483660130718953,
       "tag": "nih_not_pneumonia_like",
-      "tp_share": 0.2387
+      "tp_share": 0.2387005649717514
     },
     {
       "description": "PA view (lower prior of pneumonia than AP, see data risk R8)",
-      "enrichment_fn_over_tp": 0.856,
+      "enrichment_fn_over_tp": 0.8559446900147343,
       "fn_count": 32,
-      "fn_share": 0.2092,
+      "fn_share": 0.20915032679738563,
       "tag": "view_pa",
-      "tp_share": 0.2444
+      "tp_share": 0.2443502824858757
     },
     {
       "description": "patient aged 80-100",
-      "enrichment_fn_over_tp": 3.702,
+      "enrichment_fn_over_tp": 3.7019607843137257,
       "fn_count": 4,
-      "fn_share": 0.0261,
+      "fn_share": 0.026143790849673203,
       "tag": "age_80_plus",
-      "tp_share": 0.0071
+      "tp_share": 0.007062146892655367
     },
     {
       "description": "pixel standard deviation in the lowest 10% of the test cohort",
-      "enrichment_fn_over_tp": 0.982,
+      "enrichment_fn_over_tp": 0.9815805109922756,
       "fn_count": 14,
-      "fn_share": 0.0915,
+      "fn_share": 0.0915032679738562,
       "tag": "low_contrast",
-      "tp_share": 0.0932
+      "tp_share": 0.09322033898305085
     }
   ],
   "test_positives": 861

@@ -14,7 +14,7 @@ RSNA Pneumonia Detection Challenge training images, split 70/15/15 by **nih_pati
 
 | Split | Images (all) | Intended-use images | Positives (intended use) | Prevalence |
 |---|---|---|---|---|
-| train | 18,683 | 17,722 | 3,907 | 0.221 |
+| train | 18,683 | 17,722 | 3,907 | 0.220 |
 | val | 3,999 | 3,865 | 859 | 0.222 |
 | test | 4,002 | 3,816 | 861 | 0.226 |
 
@@ -35,13 +35,13 @@ n = 3,816 (861 positive). Confusion at frozen threshold: TP 708, FN 153, FP 829,
 | ID | Criterion | Target | Result | Status |
 |---|---|---|---|---|
 | AC-1 | Sensitivity at frozen threshold (primary) | ≥ 0.85 and CI lower ≥ 0.8 | 0.822 (95% CI 0.780–0.860) | **FAIL** |
-| AC-2 | Specificity at frozen threshold (primary) | ≥ 0.65 | 0.720 (95% CI 0.698–0.742) | **PASS** |
+| AC-2 | Specificity at frozen threshold (primary) | ≥ 0.65 | 0.719 (95% CI 0.698–0.742) | **PASS** |
 | AC-3 | AUROC (secondary) | ≥ 0.85 | 0.900 (95% CI 0.883–0.916) | **PASS** |
 | AC-4 | Subgroup sensitivity (primary) | each ≥ overall − 0.05 | worst gap -0.029 (age_band=60-79); 7 evaluable | **PASS** |
 | AC-5 | Subgroup AUROC (secondary) | each ≥ overall − 0.05 | worst gap -0.030 (view=PA); 7 evaluable | **PASS** |
 | AC-6 | Calibration (ECE, temperature-scaled) (secondary) | ≤ 0.05 | 0.022 (95% CI 0.019–0.035) | **PASS** |
-| AC-7 | Robustness: Gaussian noise (secondary) | sens drop ≤ 0.05, AUROC drop ≤ 0.03 | noise_0.05: sens drop +0.000, AUROC drop +0.018 | **PASS** |
-| AC-8 | Robustness: contrast (secondary) | sens drop ≤ 0.05, AUROC drop ≤ 0.03 | contrast_0.8: sens drop -0.012, AUROC drop +0.001; contrast_1.2: sens drop +0.004, AUROC drop -0.001 | **PASS** |
+| AC-7 | Robustness: Gaussian noise (secondary) | sens drop ≤ 0.05, AUROC drop ≤ 0.03 | noise_0.05: sens drop +0.000, AUROC drop +0.019 | **PASS** |
+| AC-8 | Robustness: contrast (secondary) | sens drop ≤ 0.05, AUROC drop ≤ 0.03 | contrast_0.8: sens drop -0.012, AUROC drop +0.001; contrast_1.2: sens drop +0.003, AUROC drop -0.001 | **PASS** |
 | AC-9 | Grad-CAM pointing game (secondary) | ≥ 0.6 | 0.645 on 708 true positives (random-point chance 0.139) | **PASS** |
 
 **Overall: does not meet primary criteria.**
@@ -58,7 +58,7 @@ Deviation D-1 (`docs/ACCEPTANCE_CRITERIA.md` §9) replaced the single threshold 
 | AC-4 | Subgroup sensitivity | worst gap -0.236 (view=PA); 7 evaluable; below limit: view=PA | **FAIL** |
 | AC-5 | Subgroup AUROC | worst gap -0.030 (view=PA); 7 evaluable | **PASS** |
 | AC-6 | Calibration (ECE, temperature-scaled) | 0.022 (95% CI 0.019–0.035) | **PASS** |
-| AC-7 | Robustness: Gaussian noise | noise_0.05: sens drop -0.057, AUROC drop +0.018 | **PASS** |
+| AC-7 | Robustness: Gaussian noise | noise_0.05: sens drop -0.057, AUROC drop +0.019 | **PASS** |
 | AC-8 | Robustness: contrast | contrast_0.8: sens drop -0.013, AUROC drop +0.001; contrast_1.2: sens drop +0.002, AUROC drop -0.001 | **PASS** |
 | AC-9 | Grad-CAM pointing game | 0.628 on 758 true positives (random-point chance 0.138) | **PASS** |
 
@@ -66,7 +66,7 @@ Deviation D-1 (`docs/ACCEPTANCE_CRITERIA.md` §9) replaced the single threshold 
 
 ### Pre-registered run (v1-baseline): first scoring of the test split
 
-Trained and frozen under the original plan, with the original single threshold, and scored before any test result had been seen, so this is the unbiased test estimate. Model resnet50: AUROC 0.897 (0.879–0.913), sensitivity 0.884 (0.848–0.911), specificity 0.744 (0.720–0.770), ECE (temperature-scaled) 0.115 (0.102–0.128). Verdict: does not meet primary criteria; AC-4, AC-6, AC-7 not met. Saved in `reports/runs/v1-baseline/`.
+Trained and frozen under the original plan, with the original single threshold, and scored before any test result had been seen, so this is the unbiased test estimate. Model resnet50: AUROC 0.897 (0.879–0.913), sensitivity 0.884 (0.848–0.911), specificity 0.744 (0.719–0.771), ECE (temperature-scaled) 0.115 (0.102–0.128). Verdict: does not meet primary criteria; AC-4, AC-6, AC-7 not met. Saved in `reports/runs/v1-baseline/`.
 
 Every scoring of the same test split (each run's own decision rule):
 
@@ -74,7 +74,7 @@ Every scoring of the same test split (each run's own decision rule):
 |---|---|---|---|---|---|
 | v1-baseline | resnet50 | 0.897 (0.879–0.913) | 0.884 | 0.744 | AC-4, AC-6, AC-7 |
 | v2 | densenet121 | 0.867 (0.845–0.887) | 0.846 | 0.745 | AC-1, AC-4, AC-5, AC-9 |
-| this run | resnet50 | 0.900 (0.883–0.916) | 0.822 | 0.720 | see table above |
+| this run | resnet50 | 0.900 (0.883–0.916) | 0.822 | 0.719 | see table above |
 
 ### Subgroups
 
@@ -82,28 +82,28 @@ Gap = subgroup minus overall; its 95% CI is paired (subgroup and overall recompu
 
 | Subgroup | n (pos) | Sensitivity (95% CI) | AUROC (95% CI) | Sensitivity gap (95% CI) | AUROC gap (95% CI) |
 |---|---|---|---|---|---|
-| sex=F | 1,647 (340) | 0.809 (0.747–0.863) | 0.886 (0.861–0.908) | -0.013 (-0.061 to +0.031) | -0.014 (-0.035 to +0.005) |
+| sex=F | 1,647 (340) | 0.809 (0.747–0.863) | 0.886 (0.861–0.908) | -0.013 (-0.061 to +0.031) | -0.014 (-0.036 to +0.005) |
 | sex=M | 2,169 (521) | 0.831 (0.769–0.878) | 0.909 (0.887–0.929) | +0.009 (-0.026 to +0.034) | +0.009 (-0.004 to +0.020) |
 | age_band=18-39 | 1,063 (252) | 0.853 (0.760–0.914) | 0.913 (0.882–0.934) | +0.031 (-0.043 to +0.077) | +0.013 (-0.013 to +0.030) |
-| age_band=40-59 | 1,779 (397) | 0.824 (0.756–0.879) | 0.907 (0.878–0.930) | +0.001 (-0.045 to +0.039) | +0.006 (-0.014 to +0.021) |
+| age_band=40-59 | 1,779 (397) | 0.824 (0.756–0.879) | 0.907 (0.878–0.930) | +0.001 (-0.046 to +0.039) | +0.006 (-0.014 to +0.021) |
 | age_band=60-79 | 920 (203) | 0.793 (0.723–0.850) | 0.873 (0.843–0.899) | -0.029 (-0.099 to +0.029) | -0.028 (-0.056 to -0.001) |
 | age_band=80-100 | 54 (9) | not evaluable (< 50 pos / 50 neg) | — | — | — |
-| view=PA | 2,145 (205) | 0.844 (0.785–0.892) | 0.870 (0.841–0.894) | +0.022 (-0.034 to +0.077) | -0.030 (-0.055 to -0.006) |
+| view=PA | 2,145 (205) | 0.844 (0.785–0.893) | 0.870 (0.841–0.894) | +0.022 (-0.034 to +0.077) | -0.030 (-0.055 to -0.006) |
 | view=AP | 1,671 (656) | 0.816 (0.762–0.861) | 0.871 (0.843–0.895) | -0.007 (-0.027 to +0.010) | -0.030 (-0.047 to -0.014) |
 
 Within-view AUROC (view cannot help inside a view) is the `view=` rows above. Metadata-only baseline on test: view only 0.709, view + sex + age band 0.717. False-positive rate by negative class: No Lung Opacity / Not Normal 0.435, Normal 0.069.
 
 ### Calibration and robustness
 
-ECE raw 0.031 → temperature-scaled 0.022 (0.019–0.035); Brier raw 0.099 → 0.099. Robustness (same threshold): clean sens 0.822, spec 0.720, AUROC 0.900; noise_0.05 sens 0.822, spec 0.425, AUROC 0.882; contrast_0.8 sens 0.834, spec 0.702, AUROC 0.899; contrast_1.2 sens 0.819, spec 0.729, AUROC 0.901.
+ECE raw 0.031 → temperature-scaled 0.022 (0.019–0.035); Brier raw 0.099 → 0.099. Robustness (same threshold): clean sens 0.822, spec 0.719, AUROC 0.900; noise_0.05 sens 0.822, spec 0.425, AUROC 0.882; contrast_0.8 sens 0.834, spec 0.702, AUROC 0.899; contrast_1.2 sens 0.819, spec 0.729, AUROC 0.901.
 
-Drops from clean with paired 95% CIs (the verdicts use the point drops): noise_0.05 sens drop +0.000 (-0.027 to +0.026), AUROC drop +0.018 (+0.012 to +0.026); contrast_0.8 sens drop -0.012 (-0.022 to -0.002), AUROC drop +0.001 (-0.000 to +0.002); contrast_1.2 sens drop +0.004 (-0.004 to +0.011), AUROC drop -0.001 (-0.002 to +0.000).
+Drops from clean with paired 95% CIs (the verdicts use the point drops): noise_0.05 sens drop +0.000 (-0.027 to +0.026), AUROC drop +0.019 (+0.012 to +0.026); contrast_0.8 sens drop -0.012 (-0.022 to -0.002), AUROC drop +0.001 (-0.000 to +0.002); contrast_1.2 sens drop +0.003 (-0.004 to +0.011), AUROC drop -0.001 (-0.002 to +0.000).
 
 Secondary model densenet121 (reported only): test AUROC 0.894 (0.876–0.911).
 
 ## 5. Explainability
 
-Grad-CAM peak inside a radiologist box for 0.645 of 708 test true positives (a random point would hit 0.139). Mean share of Grad-CAM mass in the outer image border (where markers and text sit): 0.171. 3 of 708 maps were empty (no positive activation); they count as misses in the pointing game and are left out of the border share.
+Grad-CAM peak inside a radiologist box for 0.645 of 708 test true positives (a random point would hit 0.139). Mean share of Grad-CAM mass in the outer image border (where markers and text sit): 0.170. 3 of 708 maps were empty (no positive activation); they count as misses in the pointing game and are left out of the border share.
 
 Manual review of random Grad-CAM maps: not evaluated (review sheet not filled).
 
@@ -132,7 +132,7 @@ Manual review of the most confident misses: not evaluated (review sheet not fill
 - Each architecture was trained once (seed 42); seed-to-seed variation was not measured. The architectures' validation AUROCs differ by 0.0033, and test AUROC is 0.897 for v1-baseline vs 0.900 here; differences of that size may be within training noise.
 - AC-4, AC-5, AC-7 and AC-8 compare point estimates with their limits, as locked. For 4 of these checks the paired 95% CI includes the limit (AC-4 sex=F; AC-4 age_band=60-79; AC-5 age_band=60-79; AC-5 view=PA), so their pass or fail is not settled at this sample size.
 - Discrimination within each view (AUROC PA 0.870, AP 0.871) is the limit: neither the single threshold nor per-view thresholds meet every primary criterion. Input was 224 px; a higher input resolution (e.g. 512 px, to help with small opacities) is future work. It would need the model, temperature and threshold frozen on validation first, and a fresh or explicitly disclosed reuse of the test split.
-- Under noise_0.05, specificity at the frozen rule falls from 0.720 to 0.425: the ranking may hold while the operating point moves. AC-7/AC-8 check only sensitivity and AUROC.
+- Under noise_0.05, specificity at the frozen rule falls from 0.719 to 0.425: the ranking may hold while the operating point moves. AC-7/AC-8 check only sensitivity and AUROC.
 - AC-7 tests Gaussian noise (σ = 0.05) of the same type, and within the range, used in training augmentation (σ ≤ 0.05). A pass shows robustness to that noise, not general robustness to image degradation.
 
 ## 9. Reproducibility

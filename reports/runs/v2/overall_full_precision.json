@@ -1,0 +1,38 @@
+{
+  "inputs": {
+    "data/processed/predictions/test_densenet121.parquet": "bd80be4350f3b6ab8aa8063a6b4fdf8c",
+    "data/processed/splits.parquet": "1c0872b2a773279aec31a497622bf993"
+  },
+  "method": "cxr_eval.eval.bench.headline on the run's own test predictions, temperature, threshold, seed, n_boot and ece_bins",
+  "note": "Full-precision recomputation of this run's headline test metrics; evaluation.json is unchanged.",
+  "overall": {
+    "auroc": {
+      "ci_lower": 0.8451997749094297,
+      "ci_upper": 0.887294242242864,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.8674423357721612
+    },
+    "ece_temperature_scaled": {
+      "ci_lower": 0.02016904996926717,
+      "ci_upper": 0.03898181143478243,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.023897081878982238
+    },
+    "sensitivity": {
+      "ci_lower": 0.8029091683358832,
+      "ci_upper": 0.8790569920537639,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.8455284552845529
+    },
+    "specificity": {
+      "ci_lower": 0.7206660017295835,
+      "ci_upper": 0.7683709338453844,
+      "n_boot": 2000,
+      "n_valid": 2000,
+      "point": 0.7445008460236887
+    }
+  }
+}
