@@ -1,6 +1,6 @@
 # Sprint log
 
-> **Current status (2026-12-21):** released as `v1.0.1`. Four real-data runs recorded below (v1, v2, v3, v3 + D-1). Current outputs: v3 with per-view thresholds. Verdict: does not meet primary criteria (AC-1 with D-1; AC-4 under the original rule). Entries are kept as written at the time, so the older "no results yet" lines are history.
+> **Current status (2026-12-21):** `v1.0.1` released; sprint 21 (rounding fix, version 1.0.2) built. Four real-data runs recorded below (v1, v2, v3, v3 + D-1). Current outputs: v3 with per-view thresholds. Verdict: does not meet primary criteria (AC-1 with D-1; AC-4 under the original rule). Entries are kept as written at the time, so the older "no results yet" lines are history.
 
 ## Sprint 1: Intended use and acceptance criteria (2026-12-08)
 
@@ -342,3 +342,27 @@
 
 **Release checks**
 - CI green on `main`; `ruff` clean, 78 tests pass, `verify_report.py` passes, `dvc status` up to date. Every number in the release notes was checked against the committed pipeline outputs.
+
+## Sprint 21: Round once, from full precision (2026-12-21)
+
+**Why**
+- An independent re-computation of the headline numbers from the raw test predictions (scikit-learn, no shared code) found that the D-1 test specificity, 2,126 / 2,955 = 0.71946, was printed as 0.720 instead of 0.719. The cause: stages stored values rounded to 4 decimals (0.7195), and the documents rounded them again to 3. A stored value ending in 5 can print wrong in either direction (0.7705 is held in binary as 0.77049…, so it prints 0.770).
+- A full search then found the same risk in 30 stored values of `evaluation.json`, 3 of `gradcam.json`, 2 of `failure_modes.json`, the train prevalence in `split_summary.json`, and the archived v1 and v2 snapshots in `reports/runs/`.
+
+**Done**
+- `eval/bench.py`, `stages/gradcam_check.py` and `stages/failure_modes.py` store full precision; documents round once, when they print.
+- The report computes split prevalence from the stored counts, so `make_splits` (upstream of training) is unchanged.
+- New `scripts/recompute_prior_runs.py` recomputes the v1 and v2 headline metrics at full precision with the pipeline's own `bench.headline` and each run's own settings. It checks the split file and the run's cached test predictions against the MD5s in that run's saved `dvc.lock`, and refuses to write unless every recomputed value rounds to the stored 4-decimal value. Output: `reports/runs/<run>/overall_full_precision.json`, beside the snapshot. The snapshot files are unchanged. The report uses the new file and cross-checks it against the snapshot again; both files are `report` dependencies.
+- Version 1.0.2. Four new tests (82 in total).
+
+**What changed in the documents** (last decimal only; no verdict changed, both confusion matrices identical)
+- D-1 test specificity 0.720 → 0.719 (report, model card, README).
+- Pre-registered v1 specificity CI 0.720–0.770 → 0.719–0.771.
+- AC-7 AUROC drop under noise +0.018 → +0.019; contrast × 1.2 sensitivity drop +0.004 → +0.003.
+- Grad-CAM border-attention share 0.171 → 0.170; train prevalence 0.221 → 0.220.
+- Three CI bounds: −0.035 → −0.036, −0.045 → −0.046, 0.892 → 0.893.
+- Earlier entries in this log keep the values as printed at the time (for example 0.720 in the sprint 9 entry).
+
+**Checks**
+- Only `evaluate`, `gradcam_check`, `failure_modes` and `report` were rerun on the real data; nothing was retrained and the test predictions were not remade (`dvc status` showed no other stage as changed).
+- `ruff` clean, 82 tests pass, smoke run passes, `verify_report.py` passes, `dvc status` up to date. The independent re-computation (33 checks) agrees with the new outputs.

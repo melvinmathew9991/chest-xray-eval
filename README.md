@@ -22,7 +22,7 @@ The pipeline has been run on the real RSNA data (2026-12-11). Four runs are reco
 | Held-out test, intended-use cohort (3,816 images, 1,632 patients) | Result |
 |---|---|
 | AUROC | 0.900 (95% CI 0.883–0.916) |
-| Sensitivity / specificity, per-view thresholds (D-1) | 0.822 / 0.720 |
+| Sensitivity / specificity, per-view thresholds (D-1) | 0.822 / 0.719 |
 | Sensitivity / specificity, original single threshold | 0.880 / 0.724 |
 | Calibration (ECE, temperature-scaled) | 0.022 |
 | **Verdict** | **Does not meet primary criteria** under either rule: AC-1 sensitivity fails with D-1, AC-4 (PA-view sensitivity 0.644) fails with the original rule. All other criteria pass. |
@@ -51,7 +51,7 @@ pip install -r requirements.txt
 pip install -e .
 
 python -c "import torch; print(torch.cuda.is_available())"   # must print True for GPU training
-pytest                                                      # 78 tests on synthetic data, ~2 min on a laptop CPU
+pytest                                                      # 81 tests on synthetic data, ~2 min on a laptop CPU
 python scripts/smoke_test.py                                # whole pipeline on synthetic data + report check
 ```
 
@@ -150,6 +150,6 @@ src/cxr_eval/
   pipeline.py, smoke.py, viz.py, config.py
 scripts/      download_data, smoke_test, verify_report
 notebooks/    01_explore_results.ipynb (reads the outputs only; needs `pip install jupyter`)
-tests/        78 tests + synthetic DICOM fixture
+tests/        81 tests + synthetic DICOM fixture
 docs/         acceptance criteria, data risks, annotation method, sprint log
 ```

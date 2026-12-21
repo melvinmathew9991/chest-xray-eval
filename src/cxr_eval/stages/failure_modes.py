@@ -57,8 +57,8 @@ def enrichment(pos: pd.DataFrame) -> list[dict]:
         fn_share = float(fn[tag].mean()) if len(fn) else float("nan")
         tp_share = float(tp[tag].mean()) if len(tp) else float("nan")
         ratio = fn_share / tp_share if tp_share and np.isfinite(tp_share) and tp_share > 0 else float("nan")
-        rows.append({"tag": tag, "description": desc, "fn_count": int(fn[tag].sum()), "fn_share": round(fn_share, 4),
-                     "tp_share": round(tp_share, 4), "enrichment_fn_over_tp": round(ratio, 3)})
+        rows.append({"tag": tag, "description": desc, "fn_count": int(fn[tag].sum()), "fn_share": fn_share,
+                     "tp_share": tp_share, "enrichment_fn_over_tp": ratio})
     return rows
 
 

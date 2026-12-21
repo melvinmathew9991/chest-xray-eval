@@ -1,7 +1,7 @@
 tag,description,fn_count,fn_share,tp_share,enrichment_fn_over_tp
-small_opacity,radiologist boxes cover less than the 25th percentile of box area among test positives,75,0.4902,0.1977,2.479
-single_box,only one radiologist box,88,0.5752,0.3785,1.519
-nih_not_pneumonia_like,"NIH text-mined label is not pneumonia-like (label disagreement, Sprint 4)",65,0.4248,0.2387,1.78
-view_pa,"PA view (lower prior of pneumonia than AP, see data risk R8)",32,0.2092,0.2444,0.856
-age_80_plus,patient aged 80-100,4,0.0261,0.0071,3.702
-low_contrast,pixel standard deviation in the lowest 10% of the test cohort,14,0.0915,0.0932,0.982
+small_opacity,radiologist boxes cover less than the 25th percentile of box area among test positives,75,0.49019607843137253,0.1977401129943503,2.478991596638655
+single_box,only one radiologist box,88,0.5751633986928104,0.3785310734463277,1.5194615159496634
+nih_not_pneumonia_like,"NIH text-mined label is not pneumonia-like (label disagreement, Sprint 4)",65,0.42483660130718953,0.2387005649717514,1.7797888386123681
+view_pa,"PA view (lower prior of pneumonia than AP, see data risk R8)",32,0.20915032679738563,0.2443502824858757,0.8559446900147343
+age_80_plus,patient aged 80-100,4,0.026143790849673203,0.007062146892655367,3.7019607843137257
+low_contrast,pixel standard deviation in the lowest 10% of the test cohort,14,0.0915032679738562,0.09322033898305085,0.9815805109922756

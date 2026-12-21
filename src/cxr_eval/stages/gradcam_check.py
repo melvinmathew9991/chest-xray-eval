@@ -108,11 +108,11 @@ def run(params: dict, root: str | Path = ".") -> dict:
     result = {
         "selected_arch": arch,
         "true_positives_with_boxes": len(tp),
-        "pointing_game_hit_rate": round(float(np.mean(hits)), 4) if hits else None,
-        "pointing_game_chance_rate": round(float(np.mean(chance)), 4) if chance else None,
+        "pointing_game_hit_rate": float(np.mean(hits)) if hits else None,
+        "pointing_game_chance_rate": float(np.mean(chance)) if chance else None,
         # Mean over non-empty maps only; None if every map was empty. Empty maps still count as pointing-game
         # misses (AC-9 is defined on all true positives with boxes), and their number is reported.
-        "border_cam_mass_mean": None if border_mean is None else round(border_mean, 4),
+        "border_cam_mass_mean": None if border_mean is None else float(border_mean),
         "empty_cams": empty_cams,
         "border_band_fraction_of_side": 0.125,
         "review_sample_size": int(k),
@@ -124,8 +124,8 @@ def run(params: dict, root: str | Path = ".") -> dict:
         chance0 = [per_image[int(i)][1] for i in tp_original]
         result["original_rule"] = {
             "true_positives_with_boxes": len(tp_original),
-            "pointing_game_hit_rate": round(float(np.mean(hits0)), 4) if hits0 else None,
-            "pointing_game_chance_rate": round(float(np.mean(chance0)), 4) if chance0 else None,
+            "pointing_game_hit_rate": float(np.mean(hits0)) if hits0 else None,
+            "pointing_game_chance_rate": float(np.mean(chance0)) if chance0 else None,
         }
     write_json(result, root / "reports" / "eval" / "gradcam.json")
     return result

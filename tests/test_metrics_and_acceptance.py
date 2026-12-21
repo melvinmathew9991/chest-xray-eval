@@ -18,6 +18,7 @@ from cxr_eval.eval.operating_point import row_thresholds
 from cxr_eval.report.acceptance import FAIL, NOT_EVALUATED, PASS, verdicts
 from cxr_eval.report.criteria_lock import check_locked
 from cxr_eval.report.render import (
+    FULL_PRECISION_FILE,
     REVIEW_SHEETS,
     _failed_text,
     _prior_runs_section,
@@ -28,7 +29,9 @@ from cxr_eval.report.render import (
     load_prior_runs,
     manual_review_counts,
     predictive_values,
+    prevalence,
 )
+from cxr_eval.stages.failure_modes import TAG_DESCRIPTIONS, enrichment
 from cxr_eval.stages.select_and_freeze import temperature_at_bound
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -272,6 +275,25 @@ def test_report_stage_depends_on_every_prior_run_file():
         for name in ("evaluation", "acceptance"):
             assert f"{rel}/{name}.json" in deps
             assert (ROOT / rel / f"{name}.json").exists()
+        if (ROOT / rel / FULL_PRECISION_FILE).exists():
+            assert f"{rel}/{FULL_PRECISION_FILE}" in deps
+
+
+def test_prior_run_full_precision_file_is_used_and_cross_checked(tmp_path):
+    # Regression: v1's specificity CI was stored as 0.7195-0.7705 and printed 0.720-0.770; exact 0.719463-0.770509.
+    _saved_run(tmp_path / "runs" / "v1", 0.897, [])
+    folder = tmp_path / "runs" / "v1"
+    ev = json.loads((folder / "evaluation.json").read_text())
+    ev["overall"]["specificity"] = {"point": 0.7442, "ci_lower": 0.7195, "ci_upper": 0.7705}
+    (folder / "evaluation.json").write_text(json.dumps(ev))
+    full = {"specificity": {"point": 0.744162, "ci_lower": 0.719463, "ci_upper": 0.770509}}
+    (folder / FULL_PRECISION_FILE).write_text(json.dumps({"overall": full}))
+    section = "\n".join(_prior_runs_section(load_prior_runs(tmp_path, ["runs/v1"]), None))
+    assert "specificity 0.744 (0.719–0.771)" in section
+    full["specificity"]["ci_lower"] = 0.7210  # does not round to the stored 0.7195
+    (folder / FULL_PRECISION_FILE).write_text(json.dumps({"overall": full}))
+    with pytest.raises(ValueError, match="does not round"):
+        load_prior_runs(tmp_path, ["runs/v1"])
 
 
 def _bench_frame(n: int = 600, seed: int = 0):
@@ -334,3 +356,27 @@ def test_view_tag_caveat_only_for_the_per_view_rule():
     text = _view_tag_caveat({"threshold_mode": "per_view", "threshold_probability": 0.2,
                              "threshold_by_view": {"AP": 0.4, "PA": 0.05}})
     assert "8-fold" in text and "AP ≥ 0.4000 vs PA ≥ 0.0500" in text
+
+
+def test_bench_stores_full_precision_so_documents_round_once():
+    # Regression: values were stored at 4 decimals, then printed at 3, so 2126/2955 = 0.71946 became 0.7195 -> 0.720.
+    frame = _bench_frame()
+    o = bench.headline(frame, "logit_clean", 1.0, 0.5, 50, 0, 10)
+    c = o["confusion"]
+    assert o["specificity"]["point"] == c["tn"] / (c["tn"] + c["fp"])
+    assert o["sensitivity"]["point"] == c["tp"] / (c["tp"] + c["fn"])
+    rows = bench.robustness(frame, ["clean", "noise_0.05"], 1.0, 0.5, 0.05, 0.03, 50, 0)
+    assert rows[0]["specificity"] == o["specificity"]["point"]
+    assert f(2126 / 2955) == "0.719"
+
+
+def test_split_prevalence_is_computed_from_the_counts():
+    assert f(prevalence({"images": 17722, "positives": 3907, "prevalence": 0.2205})) == "0.220"
+    assert prevalence({"prevalence": 0.25}) == 0.25
+
+
+def test_failure_mode_shares_are_stored_unrounded():
+    pos = pd.DataFrame({"pred": [0, 0, 0, 1, 1, 1, 1], **{t: [True, False, False, True, False, False, False]
+                                                        for t in TAG_DESCRIPTIONS}})
+    row = enrichment(pos)[0]
+    assert row["fn_share"] == 1 / 3 and row["tp_share"] == 1 / 4 and row["enrichment_fn_over_tp"] == (1 / 3) / (1 / 4)

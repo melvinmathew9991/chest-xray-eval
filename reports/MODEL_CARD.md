@@ -21,7 +21,7 @@
 ## Performance (held-out test, intended-use cohort)
 
 - AUROC 0.900 (0.883–0.916)
-- Sensitivity 0.822 (0.780–0.860), specificity 0.720 (0.698–0.742) at the frozen threshold
+- Sensitivity 0.822 (0.780–0.860), specificity 0.719 (0.698–0.742) at the frozen threshold
 - ECE (temperature-scaled) 0.022 (0.019–0.035)
 - Acceptance verdict: does not meet primary criteria; AC-1 not met (with deviation D-1; under the original single-threshold rule: does not meet primary criteria; AC-4 not met)
 - Weakest subgroup by sensitivity: age_band=60-79 (0.793 (0.723–0.850))

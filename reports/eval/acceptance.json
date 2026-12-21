@@ -11,7 +11,7 @@
     {
       "criterion": "Specificity at frozen threshold",
       "id": "AC-2",
-      "result": "0.720 (95% CI 0.698\u20130.742)",
+      "result": "0.719 (95% CI 0.698\u20130.742)",
       "status": "pass",
       "target": "\u2265 0.65",
       "type": "Primary"
@@ -51,7 +51,7 @@
     {
       "criterion": "Robustness: Gaussian noise",
       "id": "AC-7",
-      "result": "noise_0.05: sens drop +0.000, AUROC drop +0.018",
+      "result": "noise_0.05: sens drop +0.000, AUROC drop +0.019",
       "status": "pass",
       "target": "sens drop \u2264 0.05, AUROC drop \u2264 0.03",
       "type": "Secondary"
@@ -59,7 +59,7 @@
     {
       "criterion": "Robustness: contrast",
       "id": "AC-8",
-      "result": "contrast_0.8: sens drop -0.012, AUROC drop +0.001; contrast_1.2: sens drop +0.004, AUROC drop -0.001",
+      "result": "contrast_0.8: sens drop -0.012, AUROC drop +0.001; contrast_1.2: sens drop +0.003, AUROC drop -0.001",
       "status": "pass",
       "target": "sens drop \u2264 0.05, AUROC drop \u2264 0.03",
       "type": "Secondary"
@@ -126,7 +126,7 @@
       {
         "criterion": "Robustness: Gaussian noise",
         "id": "AC-7",
-        "result": "noise_0.05: sens drop -0.057, AUROC drop +0.018",
+        "result": "noise_0.05: sens drop -0.057, AUROC drop +0.019",
         "status": "pass",
         "target": "sens drop \u2264 0.05, AUROC drop \u2264 0.03",
         "type": "Secondary"

@@ -1,14 +1,14 @@
 {
   "border_band_fraction_of_side": 0.125,
-  "border_cam_mass_mean": 0.1705,
+  "border_cam_mass_mean": 0.1704754667178272,
   "empty_cams": 3,
   "original_rule": {
-    "pointing_game_chance_rate": 0.1382,
-    "pointing_game_hit_rate": 0.628,
+    "pointing_game_chance_rate": 0.13823345279945232,
+    "pointing_game_hit_rate": 0.6279683377308707,
     "true_positives_with_boxes": 758
   },
-  "pointing_game_chance_rate": 0.139,
-  "pointing_game_hit_rate": 0.6455,
+  "pointing_game_chance_rate": 0.1389516975920079,
+  "pointing_game_hit_rate": 0.6454802259887006,
   "review_categories": [
     "lungs",
     "markers_or_text",
