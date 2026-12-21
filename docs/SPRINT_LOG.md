@@ -1,6 +1,6 @@
 # Sprint log
 
-> **Current status (2026-12-11):** four real-data runs recorded below (v1, v2, v3, v3 + D-1). Current outputs: v3 with per-view thresholds. Verdict: does not meet primary criteria (AC-1 with D-1; AC-4 under the original rule). Entries are kept as written at the time, so the older "no results yet" lines are history.
+> **Current status (2026-12-21):** released as `v1.0.1`. Four real-data runs recorded below (v1, v2, v3, v3 + D-1). Current outputs: v3 with per-view thresholds. Verdict: does not meet primary criteria (AC-1 with D-1; AC-4 under the original rule). Entries are kept as written at the time, so the older "no results yet" lines are history.
 
 ## Sprint 1: Intended use and acceptance criteria (2026-12-08)
 
@@ -333,3 +333,12 @@
 **Checks**
 - The eight stages whose code changed were rerun on the real data in a separate copy. Every output was byte-identical to the existing one, so `dvc commit` recorded the new code hashes. Nothing was retrained and the test predictions were not remade.
 - `ruff` clean, 78 tests pass, `verify_report.py` passes, `dvc status` up to date.
+
+## Sprint 20: Release v1.0.1 (2026-12-21)
+
+**Done**
+- `main` tagged `v1.0.1` on the merge of sprint 19, with a GitHub release. The notes state that the model, frozen thresholds, results and verdict are the same as in `v1.0.0`, and list what changed: the model-card fix, the test-split reuse disclosure, PPV/NPV, paired confidence intervals, the new caveats and the pipeline hardening of sprints 11–19.
+- `main` is protected: changes need a pull request with a passing CI check (`lint-test`), only merge commits are allowed, and force pushes and branch deletion are blocked. Squash and rebase merging are turned off for the repository.
+
+**Release checks**
+- CI green on `main`; `ruff` clean, 78 tests pass, `verify_report.py` passes, `dvc status` up to date. Every number in the release notes was checked against the committed pipeline outputs.
